@@ -11,6 +11,8 @@ services:
         required: false
     environment:
       CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-false}
+      # gh 用。docker compose を実行したシェルの GH_TOKEN を渡す（値はファイルに書かない）
+      GH_TOKEN: ${GH_TOKEN:-}
     volumes:
       - .:/app
       # node_modules はホストと混在させない
