@@ -4,6 +4,10 @@
   "service": "app",
   "workspaceFolder": "/app",
   "remoteUser": "node",
+  // ホストの GH_TOKEN をそのまま渡す（値はファイルに書かない）
+  "remoteEnv": {
+    "GH_TOKEN": "${localEnv:GH_TOKEN}"
+  },
   // 依存パッケージを揃え、ローカル D1 にマイグレーションを適用しておく
   "postCreateCommand": "node scripts/ensure-deps.ts && npm run db:migrate:local",
   "forwardPorts": [8787],
