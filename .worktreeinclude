@@ -1,0 +1,3 @@
+# worktree を作るときに、メインの作業ディレクトリからコピーする git 管理外のファイル（scripts/worktree-new.sh と claude --worktree が読む）
+# .env はコンテナの環境変数として読み込まれているので、コピーしない
+.dev.vars

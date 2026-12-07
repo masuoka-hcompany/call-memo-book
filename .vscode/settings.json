@@ -1,0 +1,9 @@
+{
+  // worktree（.claude/worktrees/）は、メインの作業ディレクトリの検索とファイル監視の対象から外す
+  "search.exclude": {
+    "**/.claude/worktrees": true
+  },
+  "files.watcherExclude": {
+    "**/.claude/worktrees/**": true
+  }
+}

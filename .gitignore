@@ -22,3 +22,6 @@ Logs/
 
 # Claude Code の個人用の設定
 .claude/settings.local.json
+
+# git worktree（並行開発。docs/operation-rules.md の「並行開発」）
+.claude/worktrees/
