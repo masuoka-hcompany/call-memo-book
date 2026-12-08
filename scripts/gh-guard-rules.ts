@@ -185,20 +185,34 @@ export function writtenInCommand(command: string, file: string): boolean {
 const CLAUDE_LINE = /^\s*\/claude\b/im;
 const APPROVAL_LINE = /^\s*v\d+\s*承認/im;
 
+// コマンドの文字列で、本文の行の頭になりうる所（行頭、空白・引用符の直後、\n・\t と書いた所の直後）。
+// printf '...\n/claude ...' > f のように、同じコマンドで書き出す本文や、--body "$(printf ...)" の本文は、
+// ファイルとしても --body の値としても読めないので、コマンドの文字列で調べる。
+// /tmp/claude-1000/ のようなパスは「/claude」で始まる語ではないので、止めない。
+const CLAUDE_IN_COMMAND = /(?:^|[\s'"]|\\[nt])\/claude(?=$|[\s'"]|\\[nt])/m;
+const APPROVAL_IN_COMMAND = /(?:^|['"]|\\[nt])\s*v\d+\s*承認/m;
+
+const CLAUDE_REASON = "「/claude」で始まるコメントは書きません（指示の目印なので、自分のコメントに反応してしまう）";
+const APPROVAL_REASON = "「vN 承認」は実装プランの承認で、人間が書きます";
+
 /** 本文に、止める行があるか */
 export function checkBody(body: string): Verdict {
-  if (CLAUDE_LINE.test(body))
-    return {
-      block: true,
-      reason: "「/claude」で始まるコメントは書きません（指示の目印なので、自分のコメントに反応してしまう）",
-    };
-  if (APPROVAL_LINE.test(body)) return { block: true, reason: "「vN 承認」は実装プランの承認で、人間が書きます" };
+  if (CLAUDE_LINE.test(body)) return { block: true, reason: CLAUDE_REASON };
+  if (APPROVAL_LINE.test(body)) return { block: true, reason: APPROVAL_REASON };
+  return OK;
+}
+
+/** コメントを投稿するコマンドの文字列に、本文の行の頭として「/claude」や「vN 承認」を書いていないか */
+export function checkCommandText(command: string): Verdict {
+  if (CLAUDE_IN_COMMAND.test(command)) return { block: true, reason: CLAUDE_REASON };
+  if (APPROVAL_IN_COMMAND.test(command)) return { block: true, reason: APPROVAL_REASON };
   return OK;
 }
 
 /**
  * Bash のコマンド全体を調べる。readFile は、本文のファイルを読む関数（読めなければ undefined を返す）
- * 本文がヒアドキュメントで渡されることもあるので、コメントの投稿では、コマンドの文字列そのものも本文として調べる。
+ * 本文がヒアドキュメントや printf で同じコマンドの中で書かれることもあるので、コメントの投稿では、
+ * コマンドの文字列そのものも調べる（checkCommandText と、本文としての checkBody）。
  */
 export function checkCommand(command: string, readFile: (path: string) => string | undefined): Verdict {
   for (const call of findGhCalls(command)) {
@@ -206,6 +220,8 @@ export function checkCommand(command: string, readFile: (path: string) => string
       if (verdict.block) return verdict;
     }
     if (!isCommentCall(call)) continue;
+    const fromText = checkCommandText(command);
+    if (fromText.block) return fromText;
     const bodies = [...inlineBodies(call), command];
     for (const file of bodyFiles(call)) {
       const content = readFile(file);
