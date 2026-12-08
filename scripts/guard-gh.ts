@@ -9,10 +9,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { checkCommand } from "./gh-guard-rules.ts";
 
-function block(reason: string): never {
-  process.stderr.write(
-    `このコマンドは手元のフック（scripts/guard-gh.ts）で止めました：${reason}\n別の書き方で通そうとせず、必要なら人間に頼んでください。\n`,
-  );
+function block(reason: string, fixable = false): never {
+  const next = fixable
+    ? "本文を直してから、もう一度実行してください。"
+    : "別の書き方で通そうとせず、必要なら人間に頼んでください。";
+  process.stderr.write(`このコマンドは手元のフック（scripts/guard-gh.ts）で止めました：${reason}\n${next}\n`);
   process.exit(2);
 }
 
@@ -35,4 +36,4 @@ const verdict = checkCommand(command, (file) => {
   }
 });
 
-if (verdict.block) block(verdict.reason);
+if (verdict.block) block(verdict.reason, verdict.fixable === true);

@@ -5,13 +5,15 @@
 // 止めるもの：
 // - 人間のみのラベル（承認:仕様・承認:分割・ステータス:受け入れ検証中）を付ける gh コマンド
 // - 「/claude」で始まる行や、「vN 承認」の行を含むコメント・レビューの投稿
+// - 末尾に Claude が書いた目印（CLAUDE_MARKER）のないコメント・レビューの投稿
 // - PR のマージ（gh pr merge など）と、ドラフトを外すこと（gh pr ready）
 //
 // 歯止めであって、守りの境界ではない。迷う書き方は、止める側に倒す（止められたら人間に頼む）。
 
 export const HUMAN_ONLY_LABELS = ["承認:仕様", "承認:分割", "ステータス:受け入れ検証中"] as const;
 
-export type Verdict = { block: false } | { block: true; reason: string };
+// fixable：Claude が自分で直してよいもの（目印の付け忘れなど）。止めたときの案内を変える
+export type Verdict = { block: false } | { block: true; reason: string; fixable?: true };
 
 /** コマンドに出てくる gh の呼び出し 1 つぶん（gh から、その行の区切り記号までの単語） */
 export type GhCall = { group: string; sub: string; args: string[]; text: string };
@@ -209,6 +211,31 @@ export function checkCommandText(command: string): Verdict {
   return OK;
 }
 
+/** Claude が書いたコメントの目印。PR の本文の末尾に付けている行と同じ（AGENTS.md「記録」） */
+export const CLAUDE_MARKER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
+// 絵文字は書き方が揺れることがあるので、見つけるときは絵文字を除いた部分で比べる
+const MARKER_CORE = "Generated with [Claude Code](https://claude.com/claude-code)";
+const MARKER_REASON = `コメントの末尾に、Claude が書いた目印の行「${CLAUDE_MARKER}」を付けてください（GitHub では人の名義になるので、人のコメントと見分けるため）`;
+
+export function hasMarker(text: string): boolean {
+  return text.includes(MARKER_CORE);
+}
+
+/** 目印が要る投稿か。本文のない操作（本文なしのレビューの承認、最後のコメントの削除）には要らない */
+export function needsMarker(call: GhCall): boolean {
+  if (call.group === "pr" && call.sub === "review") {
+    return flagValues(call.args, ["--body", "-b", "--body-file", "-F"]).length > 0;
+  }
+  if (
+    (call.group === "issue" || call.group === "pr") &&
+    call.sub === "comment" &&
+    call.args.includes("--delete-last")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Bash のコマンド全体を調べる。readFile は、本文のファイルを読む関数（読めなければ undefined を返す）
  * 本文がヒアドキュメントや printf で同じコマンドの中で書かれることもあるので、コメントの投稿では、
@@ -237,6 +264,8 @@ export function checkCommand(command: string, readFile: (path: string) => string
       const verdict = checkBody(body);
       if (verdict.block) return verdict;
     }
+    // bodies にはコマンドの文字列も入っているので、同じコマンドの中で書き出す本文の目印もここで見つかる
+    if (needsMarker(call) && !bodies.some(hasMarker)) return { block: true, reason: MARKER_REASON, fixable: true };
   }
   return OK;
 }
