@@ -1,0 +1,36 @@
+# 運用を測る指標の集計（docs/operation-rules.md の「運用を測る指標」）
+# 毎週月曜 8:00（日本時間）に、直近7日と累計の指標を、振り返り用のイシュー（リポジトリの変数 METRICS_ISSUE）にコメントする。
+# 変数がなければ、実行結果のまとめ（Job summary）にだけ書く。処理は scripts/automation/collect-metrics.ts
+name: 運用の指標
+
+on:
+  schedule:
+    # 日本時間の月曜 8:00（UTC の日曜 23:00）
+    - cron: "0 23 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: metrics
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/automation/collect-metrics.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          METRICS_ISSUE: ${{ vars.METRICS_ISSUE }}

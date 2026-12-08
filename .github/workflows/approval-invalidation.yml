@@ -1,0 +1,37 @@
+# 承認の無効化（docs/operation-rules.md の「変更が起きたときのルール」）
+# 承認のラベルが付いた親イシューの「受け入れ条件」か「対象外」の節が変わったら、承認:仕様 を外す
+# （受け入れ条件が変わったときは 承認:分割 も外す）。親イシューと開いているサブイシューに 要判断 を付け、変わった節をコメントする。
+# ほかの節の編集では何もしない。見出しは ## と ### のどちらでも探し、見つからなければ「変更あり」として扱う。
+# 処理は scripts/automation/invalidate-approval.ts（本文はイベントのファイルから読み、シェルに埋め込まない）
+name: 承認の無効化
+
+on:
+  issues:
+    types: [edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: approval-invalidation-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: >-
+      github.event.changes.body &&
+      (contains(github.event.issue.labels.*.name, '承認:仕様') || contains(github.event.issue.labels.*.name, '承認:分割'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/automation/invalidate-approval.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

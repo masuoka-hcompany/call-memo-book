@@ -1,0 +1,32 @@
+# 人間のみのラベルの見張り（docs/operation-rules.md の「自動化の第1段階」）
+# 承認:仕様・承認:分割・ステータス:受け入れ検証中 を、人以外（bot・アプリ）が付けたら外し、コメントで知らせる。
+# 人以外かどうかは、ユーザー名ではなくイベントのユーザー種別（sender.type）で決める。処理は scripts/automation/guard-human-only-labels.ts
+# Claude Code の操作は人の名義になるので、ここでは見分けられない（手元のフックで止める）。
+name: 人間のみのラベルの見張り
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  run:
+    if: >-
+      github.event.sender.type != 'User' &&
+      contains(fromJSON('["承認:仕様","承認:分割","ステータス:受け入れ検証中"]'), github.event.label.name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/automation/guard-human-only-labels.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
