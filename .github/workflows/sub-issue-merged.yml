@@ -2,12 +2,15 @@
 # PR がマージされたら、PR 本文の「Closes #番号」のサブイシューを閉じ、そのあと依存が解消したサブイシューを「作業:着手可」にする。
 # 1 つのワークフローの中で、クローズ → 依存の解消 の順に行う。処理は scripts/automation/close-merged-sub-issues.ts
 #
-# pull_request_target にする理由：統合ブランチに、このワークフローのファイルがなくても動くようにするため（既定ブランチのものが動く）。
-# PR のコードは checkout も実行もしない（読むのは、イベントに入っている PR の本文だけ）。
+# pull_request にする理由：GitHub は 2026-12-02 から、公開リポジトリで pull_request_target を既定で止めている（startup_failure になる）。
+# シークレットは使わず GITHUB_TOKEN だけで足りるので、pull_request で動かす。
+# - ワークフローのファイルは PR のものが使われる。統合ブランチは main から作るので、このファイルが入っている
+# - フォークからの PR では、トークンが読み取りだけになり、イシューを閉じられない（このリポジトリでは想定しない）
+# PR のコードは checkout も実行もしない（読むのは、イベントに入っている PR の本文だけ。スクリプトは既定ブランチのもの）。
 name: サブイシューの自動クローズと依存の解消
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:

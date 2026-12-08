@@ -540,6 +540,7 @@ Claude Code の操作はGitHub上では人の名義になるため、GitHub Acti
 
 - リポジトリの変数(Settings → Secrets and variables → Actions → Variables):全体のまとめを置くイシューの番号を `STATUS_SUMMARY_ISSUE` に、振り返り用のイシューの番号を `METRICS_ISSUE` に入れる。入れていなければ、そのイシューへの書き込みはしない(親イシューごとの状況報告は書く。指標はワークフローの実行結果のまとめにだけ書く)
 - サブイシューを閉じるときは、`作業:レビュー待ち` をはじめ、`作業:` のラベルをすべて外す。main へのマージでは GitHub もイシューを閉じるが、ラベルを外すことと依存の解消はこのワークフローが行う
+- サブイシューの自動クローズは `pull_request` のイベントで動かす。GitHub は 2026-12-02 から、公開リポジトリで `pull_request_target` を既定で止めているため。ワークフローのファイルは PR のものが使われるので、統合ブランチは main から作る(`scripts/worktree-new.sh --create` はそうしている)。フォークからの PR では、トークンが読み取りだけになり動かない
 - 判定の処理(`scripts/automation/parse.ts`・`decide.ts`・`report.ts`・`metrics.ts`)には単体テストがある(`test/scripts/automation/`)。手元では `DRY_RUN=1` を付けると、書き込まずに何をするかだけを表示する(イベントの中身は `GITHUB_EVENT_PATH` に JSON のファイルで渡す)
 - 定期実行のワークフローは、リポジトリに60日間動きがないと GitHub が止める。止まったら Actions の画面から有効にし直す
 
