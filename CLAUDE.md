@@ -8,6 +8,10 @@
 - **権限**（`.claude/settings.json`）：デプロイとリモートの操作（`npm run deploy`・`setup`・`destroy`、`wrangler deploy`、`--remote`、`wrangler secret`）と、`.env`・`.dev.vars` を読むことを拒否している。gh では、マージ・ドラフトを外すこと・ラベルの作成と変更と削除・secret と variable・リポジトリとイシューの削除を拒否し、読むだけのコマンド（`gh issue view` など）を許可している。拒否のパターンはコマンドの文字列のどこにあっても当たるので、文字列の中にそのコマンド名を書いただけでも拒否される。拒否されたら、別の書き方で通そうとせず、人間に頼む
 - **実行前のフック**：Bash のコマンドを実行する前に、人間だけが行う gh の操作（人間のみのラベルを付ける、「/claude」や「vN 承認」のコメント、マージ、ドラフトを外す）を止める（`scripts/guard-gh.ts`）。止められたら、別の書き方で通そうとせず、人間に頼む
 - **編集後のフック**：ファイルを編集すると、Biome（整形と Lint の自動修正）がそのファイルにかかる（`scripts/format-edited.ts`）。直せない指摘が残ると、その内容が返ってくるので、その場で直す。コンテナの外では動かないので、最後に `npm run check` を通す
+- **文章の推敲（yomiyasu）**：イシューの本文、イシュー・PR のコメント、PR の本文、`docs/` の文書（`docs/spec.md` を除く）を書いたら、投稿・保存する前に yomiyasu（`.claude/skills/yomiyasu`）で推敲する。推敲の結果は最終稿だけを使い、「変えたところ」や「書き手に確かめたい点」は投稿しない（確かめたい点があれば、この会話で聞く）。次のものは推敲で変えない
+  - 見出しの文字とレベル（承認の無効化の GitHub Actions が見出しで節を探す）、AC の ID、テンプレートの決まった行（`Closes #…(親: #…)`、「親: #…」「依存: …」など）
+  - 末尾の目印の行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`（yomiyasu は絵文字を外すが、これは外さない）
+  - 仕様書から写した文言（画面名、ボタン名、エラーメッセージなど。AGENTS.md「文言」）、コード、識別子、コマンド、パス、URL
 - 個人用の設定は `.claude/settings.local.json` に書く（コミットしない）
 
 ## 運用のコマンド（`.claude/commands/`）

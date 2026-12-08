@@ -3,7 +3,7 @@ FROM node:24-bookworm-slim
 
 # gh（GitHub CLI）は、GitHub 公式の apt リポジトリから入れる
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl git \
+  && apt-get install -y --no-install-recommends ca-certificates curl git python3 \
   && install -d -m 0755 /etc/apt/keyrings \
   && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
     -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
