@@ -21,7 +21,7 @@ argument-hint: [サブイシュー番号（省略するとブランチ名から�
 - 未解決:販売終了商品の表示を親イシューで確認中
 - 注意:ローカルでは .dev.vars に FAVORITES_ENABLED=true が必要
 - ブランチ・PR:feat/123-125(#130、ドラフト)
-- 再開のしかた:開発用コンテナの中で `scripts/worktree-new.sh 123 125` を実行し(リモートのブランチから worktree を作る)、そのフォルダを VS Code で開く。`claude` コマンドがあれば `claude --worktree "#130"` でもよい
+- 再開のしかた:開発用コンテナの中で `scripts/worktree-new.sh 123 125` を実行し(リモートのブランチから worktree を作る)、そのフォルダを VS Code で開く。コンテナのターミナルで `cd` してから `claude` を起動してもよい
 ```
 
 ## 注意

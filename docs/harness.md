@@ -53,7 +53,8 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | ④ DB アクセスの試作 | 行の型、`batch` のヘルパー、DB の列と型を突き合わせるテスト。必要なら `0002` を直す | これから |
 | ⑤ 開発運用の土台 | ラベル作成スクリプト、イシュー・PR のテンプレート、運用のコマンド、worktree の整備 | PR #9 |
 | ⑥ 開発運用の自動化 | GitHub Actions（サブイシューの自動クローズと依存の解消、人間のみのラベルの見張り、承認の無効化、状況報告、指標） | PR #14 |
-| ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例（`docs/goal.md`）。Dev Container に `claude` コマンドを入れるのは別の小さな PR | この PR |
+| ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例（`docs/goal.md`） | PR #17 |
+| ⑦′ `claude` コマンド | Dev Container に Claude Code の CLI を入れる（拡張機能と同じ版に固定、自動更新しない。ログインは拡張機能と共有） | この PR |
 
 ④ のあと、人間が `0002` をリモートに当てる。そのあとは画面の実装と一緒に進める：CSS のビルド → htmx・Alpine と最初の画面 → E2E → `src/domain/` のカバレッジ、依存の更新（Dependabot）。
 

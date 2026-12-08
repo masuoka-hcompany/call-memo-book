@@ -14,8 +14,15 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends gh \
   && rm -rf /var/lib/apt/lists/*
 
+# claude コマンド（Claude Code の CLI）。VS Code の拡張機能と同じ版に固定する
+# 上げるときは、この版を書き換えてコンテナを作り直す（root の場所に入れるので、自動更新はしない）
+ARG CLAUDE_CODE_VERSION=2.1.337
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
+  && npm cache clean --force
+
 ENV WRANGLER_SEND_METRICS=false \
-    NPM_CONFIG_UPDATE_NOTIFIER=false
+    NPM_CONFIG_UPDATE_NOTIFIER=false \
+    DISABLE_AUTOUPDATER=1
 
 # 名前付きボリュームをマウントする場所を node ユーザー所有で作っておく
 # （ボリュームの初回作成時に所有者が引き継がれる）
