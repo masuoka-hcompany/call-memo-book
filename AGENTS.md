@@ -152,6 +152,7 @@ AI エージェント（Claude Code、GitHub Copilot など）と人間の、共
 | `docs/design.md` | デザインのルール |
 | `docs/harness.md` | ハーネスの方針（実行場所、ルールファイル、チェック、今後の予定） |
 | `docs/operation-rules.md` | イシュー起点の開発運用のルール（役割、流れ、ラベル、並行開発、自動化） |
+| `docs/goal.md` | Claude Code の `/goal`・`/loop` の使い方と、手元のフックとの関係 |
 | `docs/migrations.md` | マイグレーションの決まり（追加のしかた、書き換えない範囲、壊さない変更の進め方） |
 | `docs/ac-coverage.md` | モックで受け入れ条件を確かめた結果 |
 | `README.md` | 環境の作り方、Cloudflare の設定、デプロイの手順（人間向け） |

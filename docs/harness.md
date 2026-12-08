@@ -21,7 +21,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | マイグレーション | 適用は `wrangler d1 migrations apply` のまま。書き換えと番号の重なりを CI で見つける | 決まりは `docs/migrations.md`。リモートに当てたものは書き換えない。どこまで当てたかは `migrations/APPLIED`（いまは `0001`）。`0002` は、当てる前に DB アクセスの試作でスキーマを固める |
 | フロントのビルド | Tailwind ＋ daisyUI だけを CLI でビルドする。JS はバンドルしない。クライアントの動きは Alpine.js（予定） | `@tailwindcss/browser`（ブラウザ上で CSS を作る方式）は本番向けではない。hono/jsx/dom はクライアント用のバンドルが要るので使わない |
 | E2E | Playwright で主要な流れを数本。htmx・Alpine を使う最初の画面のあとに入れる（予定） | いまのテストは HTML の文字列までしか見られない。認証は、すでにあるローカル用の分岐（`ENVIRONMENT=local` かつ localhost）を使う |
-| 開発の運用 | イシューから始める（`docs/operation-rules.md`）。手順は `.claude/commands/` のコマンド、テンプレートは `.github/` | 2026-12-07 に土台を入れた。GitHub Actions による自動化と、手元のフック（人間のみのラベルを止める）は、別の PR で入れる |
+| 開発の運用 | イシューから始める（`docs/operation-rules.md`）。手順は `.claude/commands/` のコマンド、テンプレートは `.github/` | 2026-12-07 に土台を入れた。GitHub Actions による自動化（PR #14）と、手元のフック（人間だけが行う gh の操作を止める）を足した |
 | 並行開発（worktree） | `scripts/worktree-new.sh` で `.claude/worktrees/` に作る。開発用コンテナの中だけで作る・使う・消す | `claude -w` はブランチ名を指定できず、`feat/<親>-<サブ>` の決まりを守れない。git は worktree の場所を絶対パスで記録するので、ホストとコンテナで混ぜると壊れる（コンテナの git 2.39 には相対パスで記録する設定がない）。依存パッケージは worktree ごとに `npm ci`、`.worktreeinclude` は `.dev.vars` だけ（`.env` はコンテナの環境変数として読み込み済み） |
 | モック | 捨てる。Worker 名は変えず、本実装のデプロイでモックを上書きする | モック（`mock/step1`）の共通のルール・domain・テストは、必要なものだけ本実装に移す |
 
@@ -35,6 +35,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | `migrations/APPLIED` を人間だけが更新すること | Claude Code の deny（`Edit`）。ほかは `AGENTS.md` のルールと、PR のレビュー | `.claude/settings.json` |
 | メインの作業ディレクトリの検査に worktree を含めないこと | `.gitignore`（Biome が読む）、`biome.json`、`vitest.config.ts` の exclude、`.vscode/settings.json`（検索と監視）。型チェックは tsconfig の include の外 | 同左 |
 | 承認の無効化・人間のみのラベル・サブイシューの後片付け | GitHub Actions（`GITHUB_TOKEN` だけ。権限はワークフローごとに最小。本文は信頼できない入力として TypeScript で読み、シェルに埋め込まない）。判定の処理は単体テストで確かめる | `.github/workflows/`、`scripts/automation/`、`test/scripts/automation/` |
+| 人間だけが行う gh の操作をしない（人間のみのラベル、「/claude」・「vN 承認」のコメント、マージ、ドラフトを外す） | Claude Code の実行前のフック（コマンドを調べて止める。判定は単体テストで確かめる）と、gh の deny。歯止めであって、守りの境界ではない（`curl` で API を直接呼ぶ書き方などは見ない） | `.claude/settings.json`、`scripts/guard-gh.ts`、`scripts/gh-guard-rules.ts`、`test/scripts/gh-guard-rules.test.ts` |
 | 整形と Lint の自動修正 | Claude Code の編集後のフック（コンテナの中で動かしているときだけ） | `.claude/settings.json`、`scripts/format-edited.ts` |
 | デプロイ・リモートの操作をしない | Claude Code の deny。ほかのエージェントは `AGENTS.md` のルールだけ | `.claude/settings.json` |
 | `.env`・`.dev.vars` を読まない | Claude Code の deny（`Read`）。シェルの `cat` などには効かない | 同上 |
@@ -52,7 +53,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | ④ DB アクセスの試作 | 行の型、`batch` のヘルパー、DB の列と型を突き合わせるテスト。必要なら `0002` を直す | これから |
 | ⑤ 開発運用の土台 | ラベル作成スクリプト、イシュー・PR のテンプレート、運用のコマンド、worktree の整備 | PR #9 |
 | ⑥ 開発運用の自動化 | GitHub Actions（サブイシューの自動クローズと依存の解消、人間のみのラベルの見張り、承認の無効化、状況報告、指標） | PR #14 |
-| ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例。Dev Container に `claude` コマンドを入れるのは別の小さな PR | これから |
+| ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例（`docs/goal.md`）。Dev Container に `claude` コマンドを入れるのは別の小さな PR | この PR |
 
 ④ のあと、人間が `0002` をリモートに当てる。そのあとは画面の実装と一緒に進める：CSS のビルド → htmx・Alpine と最初の画面 → E2E → `src/domain/` のカバレッジ、依存の更新（Dependabot）。
 
