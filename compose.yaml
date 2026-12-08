@@ -13,13 +13,17 @@ services:
       CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-false}
       # gh 用。docker compose を実行したシェルの GH_TOKEN を渡す（値はファイルに書かない）
       GH_TOKEN: ${GH_TOKEN:-}
+      # Claude Code の設定とログイン情報を、下のボリュームに置く（コンテナを作り直しても残る）
+      CLAUDE_CONFIG_DIR: /home/node/.claude
     volumes:
       - .:/app
       # node_modules はホストと混在させない
       - node_modules:/app/node_modules
       # ローカル D1 などの状態を永続化する
       - wrangler_state:/app/.wrangler
+      - claude_config:/home/node/.claude
 
 volumes:
   node_modules:
   wrangler_state:
+  claude_config:

@@ -40,12 +40,11 @@ Cloudflare Workers + D1 + Hono + Cloudflare Access で構成している。ロ�
    cp .dev.vars.example .dev.vars
    ```
 
-4. `code .` で VS Code を開き、コマンドパレットから **Dev Containers: Reopen in Container** を実行する。初回はイメージのビルドと `npm ci`、ローカル D1 へのマイグレーション適用が自動で行われる。
-5. 開発サーバーを起動し、ブラウザで <http://localhost:8787> を開く。右上にダミーユーザー（`dev-user@example.com`）が表示される。
-
-   ```sh
-   npm run dev
-   ```
+4. ホストで `docker compose up -d` を実行してから、`code .` で VS Code を開き、コマンドパレットから **Dev Containers: Reopen in Container** を実行する。初回はイメージのビルドと `npm ci`、ローカル D1 へのマイグレーション適用が自動で行われる。
+   - 当面はこの開き方にする。先にコンテナを起動せずに **Reopen in Container** を実行すると、エラーも出ずにローディングのまま開かないことがある（原因は分かっていない）
+   - この開き方では、開発サーバーが自動で起動している。開発サーバーが止まるとコンテナも止まり、VS Code の接続とターミナルの Claude Code のセッションが切れる。起動し直すときはホストで `docker compose restart`、ログはホストで `docker compose logs -f app` で見る
+   - Claude Code のログイン情報はボリューム（`claude_config`）に残る。`docker compose down -v` を実行するとボリュームと一緒に消える
+5. ブラウザで <http://localhost:8787> を開く。右上にダミーユーザー（`dev-user@example.com`）が表示される。開発サーバーは手順 4 で動いているので、`npm run dev` は実行しない（ポート 8787 がぶつかる）。worktree の開発サーバーは、ポートを分けて起動する（`PORT=<番号> INSPECTOR_PORT=<番号> npm run dev`）
 
 6. アイテムを登録・削除できること、`src/` のファイルを保存すると自動でリロードされることを確認する。必要ならダミーデータを入れる: `npm run db:seed:local`
 7. VS Code のターミナル（コンテナ内）で、自分の Worker と D1 を作成する。Worker 名と D1 名を聞かれる（名前は自由。小文字英数字とハイフン、D1 名は Enter で `<Worker 名>-db`）。マイグレーションの確認が出たら `y`。
@@ -92,7 +91,7 @@ docker compose exec app npm run deploy
 
 `.env` を後から作成・変更した場合は、`docker compose up -d --force-recreate` でコンテナを作り直す（`.env` は起動時にしか読まれない）。
 
-> Dev Containers と `docker compose up` は同じコンテナ・ボリュームを使うので、同時には起動しないこと（ポート 8787 が競合する）。
+> Dev Containers と `docker compose up` は同じコンテナ・ボリュームを使う。上の手順 4 のように、`docker compose up -d` で起動したコンテナに VS Code からつなぐのはよい。コンテナの中で、もう 1 つ `npm run dev` を起動しないこと（ポート 8787 が競合する）。
 
 ## 3. よく使うコマンド
 
@@ -188,7 +187,7 @@ docker compose exec app npm run deploy
 | `package.json` を変えたのに反映されない                                    | コンテナを再起動する（起動時に `package-lock.json` の変更を検知して `npm ci` する）。手動なら `node scripts/ensure-deps.ts`                                  |
 | `wrangler.jsonc` に `call_memo_book_db` のような D1 設定が増えた | `wrangler d1 create` の質問「設定に追加する」に Yes と答えたため（`npm run setup` では聞かれない）。`binding` が `DB` のもの以外を削除する |
 | `Docker Desktop is unable to start`                                        | Docker Desktop を再起動する（`docker desktop restart`）                                                                                                      |
-| ローカル D1 を作り直したい                                                 | `docker compose down -v` でボリュームごと削除する（node_modules も消える）                                                                                  |
+| ローカル D1 を作り直したい                                                 | `docker compose down -v` でボリュームごと削除する（node_modules と Claude Code のログイン情報も消える）                                                      |
 
 ## 7. 本採用時の移行チェックリスト
 
