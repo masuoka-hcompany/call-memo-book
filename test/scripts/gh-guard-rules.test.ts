@@ -128,6 +128,33 @@ describe("コメントの本文", () => {
     expect(blocked(command)).toBe(false);
   });
 
+  it.each([
+    [
+      "printf で書き出した本文",
+      "printf '/claude 直して\\n' > /tmp/s/c.md && gh issue comment 3 --body-file /tmp/s/c.md",
+    ],
+    ["printf の 2 行目", `printf '了解です。\\n/claude 続けて' > c.md && gh pr comment 3 --body-file c.md`],
+    ["echo で書き出した本文", `echo "v1 承認" > c.md && gh issue comment 3 --body-file c.md`],
+    ["引用符なしの echo", "echo /claude 直して > c.md && gh issue comment 3 --body-file c.md"],
+    ["--body に渡したコマンド置換", `gh issue comment 3 --body "$(printf 'メモ\\n/claude やって')"`],
+  ])("同じコマンドの中で書いた本文も止める：%s", (_, command) => {
+    expect(blocked(command)).toBe(true);
+  });
+
+  it.each([
+    [
+      "一時フォルダのパス（/tmp/claude-1000/）",
+      "cat > /tmp/claude-1000/s/b.md <<'EOF'\n## 引き継ぎメモ\nEOF\ngh issue comment 3 --body-file /tmp/claude-1000/s/b.md",
+    ],
+    ["文中の「/claude」", "cat > b.md <<'EOF'\n目印は「/claude」です\nEOF\ngh issue comment 3 --body-file b.md"],
+    [
+      "文中の vN 承認",
+      "cat > b.md <<'EOF'\n- 実装プランの v2 承認を待っている\nEOF\ngh issue comment 3 --body-file b.md",
+    ],
+  ])("同じコマンドの中で書いた本文でも止めない：%s", (_, command) => {
+    expect(blocked(command)).toBe(false);
+  });
+
   it("読めない本文のファイルは、中身を確かめられないので止める", () => {
     expect(blocked("gh issue comment 3 --body-file missing.md")).toBe(true);
   });
