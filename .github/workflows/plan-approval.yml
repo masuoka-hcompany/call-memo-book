@@ -1,0 +1,33 @@
+# 実装プランの承認のラベル（docs/operation-rules.md の「自動化の第1段階」）
+# サブイシューに「vN 承認」の返信が付き、vN が最新の実装プランと合っていれば、「作業:プラン確認中」を「作業:実装待ち」に付け替える。
+# 処理は scripts/automation/plan-approval.ts。コメントの本文は信頼できない入力なので、シェルに埋め込まずスクリプトがイベントのファイルから読む。
+name: 実装プランの承認のラベル
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  run:
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.sender.type == 'User' &&
+      contains(github.event.issue.labels.*.name, '作業:プラン確認中') &&
+      contains(github.event.comment.body, '承認')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/automation/plan-approval.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

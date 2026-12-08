@@ -4,6 +4,7 @@ import {
   extractSection,
   neutralizeMentions,
   parseAcceptanceResult,
+  parseApprovalVersion,
   parseClosingIssues,
   parseDependencies,
   parseParent,
@@ -163,5 +164,20 @@ describe("parseAcceptanceResult", () => {
 describe("neutralizeMentions", () => {
   it("@ のあとに見えない文字を入れて、メンションにならないようにする", () => {
     expect(neutralizeMentions("@someone のテスト")).toBe("@​someone のテスト");
+  });
+});
+
+describe("parseApprovalVersion", () => {
+  it.each([
+    ["v1 承認", 1],
+    ["v12承認", 12],
+    ["  v3 承認します", 3],
+    ["> ## 実装プラン(v2)\n\nv2 承認", 2],
+  ])("「%s」は v%s への承認", (body, version) => {
+    expect(parseApprovalVersion(body)).toBe(version);
+  });
+
+  it.each([["承認します"], ["> v1 承認"], ["v1 は承認できません"], [""]])("「%s」は承認の返信ではない", (body) => {
+    expect(parseApprovalVersion(body)).toBeNull();
   });
 });

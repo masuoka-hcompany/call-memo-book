@@ -53,6 +53,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | ④ DB アクセスの試作 | 行の型、`batch` のヘルパー、DB の列と型を突き合わせるテスト。必要なら `0002` を直す | これから |
 | ⑤ 開発運用の土台 | ラベル作成スクリプト、イシュー・PR のテンプレート、運用のコマンド、worktree の整備 | PR #9 |
 | ⑥ 開発運用の自動化 | GitHub Actions（サブイシューの自動クローズと依存の解消、人間のみのラベルの見張り、承認の無効化、状況報告、指標） | PR #14 |
+| ⑥′ 実装プランの承認のラベル | 「vN 承認」の返信で、GitHub Actions が「作業:プラン確認中」を「作業:実装待ち」に付け替える | この PR |
 | ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例（`docs/goal.md`） | PR #17 |
 | ⑦′ `claude` コマンド | Dev Container に Claude Code の CLI を入れる（拡張機能と同じ版に固定、自動更新しない。ログインは拡張機能と共有） | PR #18 |
 | ⑧ 文章の推敲 | yomiyasu（`.claude/skills/yomiyasu`、`skills-lock.json`）を Claude Code 用に入れ、イシュー・PR・`docs/` の文章を推敲させる（`CLAUDE.md`）。チェックのスクリプト用に、Dev Container に python3 を入れる | この PR |

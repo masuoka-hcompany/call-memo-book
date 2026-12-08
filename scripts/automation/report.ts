@@ -66,6 +66,8 @@ export type ParentStatus = {
   needsHuman: string[];
   ready: string[];
   inProgress: string[];
+  // 実装プランが承認され、実装を始めるのを待っているもの（作業:実装待ち）
+  waitingImpl: string[];
   waiting: string[];
   stale: string[];
 };
@@ -99,6 +101,7 @@ export function summarizeParent(parent: ParentIssue, subs: readonly SubIssue[], 
     needsHuman,
     ready: open.filter((s) => s.labels.includes(LABEL.READY)).map(title),
     inProgress: open.filter((s) => s.labels.includes(LABEL.IMPLEMENTING)).map(title),
+    waitingImpl: open.filter((s) => s.labels.includes(LABEL.WAITING_IMPL)).map(title),
     waiting,
     stale: open
       .filter((s) => (daysSince(s.updatedAt, now) ?? 0) >= STALE_DAYS)
@@ -126,7 +129,11 @@ export function buildStatusReport(parent: ParentIssue, subs: readonly SubIssue[]
     list(s.ready),
     "",
     "### 進行中・待ち",
-    list([...s.inProgress.map((x) => `${x} — 作業:実装中`), ...s.waiting.map((x) => `${x} — 作業:依存待ち`)]),
+    list([
+      ...s.inProgress.map((x) => `${x} — 作業:実装中`),
+      ...s.waitingImpl.map((x) => `${x} — 作業:実装待ち`),
+      ...s.waiting.map((x) => `${x} — 作業:依存待ち`),
+    ]),
     "",
     `### 止まっているかもしれないもの(${STALE_DAYS}日以上更新なし)`,
     list(s.stale),
