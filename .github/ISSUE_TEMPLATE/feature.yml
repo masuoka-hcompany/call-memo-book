@@ -1,0 +1,51 @@
+# 親イシュー（何を作るか）のテンプレート。書き方は docs/operation-rules.md の「イシューの書き方」
+# 各欄は本文に「### 欄の名前」の見出しで入る。承認の無効化（GitHub Actions）は「受け入れ条件」「対象外」の見出しで節を探すので、欄の名前を変えない
+name: 機能・課題
+description: 何を作るか（背景・受け入れ条件・対象外・未決事項）を書く。DB・API・クラス設計などの実装の話は書かない
+labels: ["ステータス:要件整理中"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        - 受け入れ条件には固定IDを振る（AC-1, AC-2 …）。削除しても欠番のままにし、番号を詰めない
+        - 第三者が合否を判定できる形で、操作と結果で書く（「すぐに」「適切な」は使わない）
+        - 仕様書（docs/spec.md）から切り出して書く。食い違ったら仕様書を正とする
+        - ステータスは本文に書かず、ラベルで管理する
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: なぜ必要か、どの課題を解決するか（2〜3行）
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受け入れ条件
+      description: 使う人から見た振る舞いだけを書く。10個を超えたら分けることを検討する
+      placeholder: |
+        - AC-1: 〇〇のとき△△になる
+        - AC-2: …
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 対象外
+      description: 今回は対応しないこと（なければ「なし」）
+    validations:
+      required: true
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: 未決事項
+      description: 実装前に決める必要があること。仕様書に関わるものは docs/questions.md に書き、ここには Q 番号を書く（なければ「なし」）
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 参考情報
+      description: 関連イシュー、画面（docs/screens/S-xx.md）、資料など
+    validations:
+      required: false

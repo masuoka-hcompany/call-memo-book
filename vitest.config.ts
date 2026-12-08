@@ -1,6 +1,6 @@
 import path from "node:path";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig(async () => {
   // テスト開始時にローカル D1 へ適用するマイグレーション
@@ -23,6 +23,8 @@ export default defineConfig(async () => {
     ],
     test: {
       setupFiles: ["./test/apply-migrations.ts"],
+      // worktree（.claude/worktrees/）の中のテストは拾わない。worktree のテストは、その worktree の中で実行する
+      exclude: [...configDefaults.exclude, ".claude/worktrees/**"],
     },
   };
 });

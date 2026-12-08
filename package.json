@@ -8,7 +8,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.ts",
-    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "dev": "wrangler dev --ip 0.0.0.0 --port ${PORT:-8787} --inspector-port ${INSPECTOR_PORT:-9229}",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "migrations:check": "node scripts/check-migrations.ts",
     "db:seed:local": "wrangler d1 execute DB --local --file=./seed/seed.sql",

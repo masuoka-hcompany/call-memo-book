@@ -21,6 +21,8 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | マイグレーション | 適用は `wrangler d1 migrations apply` のまま。書き換えと番号の重なりを CI で見つける | 決まりは `docs/migrations.md`。リモートに当てたものは書き換えない。どこまで当てたかは `migrations/APPLIED`（いまは `0001`）。`0002` は、当てる前に DB アクセスの試作でスキーマを固める |
 | フロントのビルド | Tailwind ＋ daisyUI だけを CLI でビルドする。JS はバンドルしない。クライアントの動きは Alpine.js（予定） | `@tailwindcss/browser`（ブラウザ上で CSS を作る方式）は本番向けではない。hono/jsx/dom はクライアント用のバンドルが要るので使わない |
 | E2E | Playwright で主要な流れを数本。htmx・Alpine を使う最初の画面のあとに入れる（予定） | いまのテストは HTML の文字列までしか見られない。認証は、すでにあるローカル用の分岐（`ENVIRONMENT=local` かつ localhost）を使う |
+| 開発の運用 | イシューから始める（`docs/operation-rules.md`）。手順は `.claude/commands/` のコマンド、テンプレートは `.github/` | 2026-12-07 に土台を入れた。GitHub Actions による自動化と、手元のフック（人間のみのラベルを止める）は、別の PR で入れる |
+| 並行開発（worktree） | `scripts/worktree-new.sh` で `.claude/worktrees/` に作る。開発用コンテナの中だけで作る・使う・消す | `claude -w` はブランチ名を指定できず、`feat/<親>-<サブ>` の決まりを守れない。git は worktree の場所を絶対パスで記録するので、ホストとコンテナで混ぜると壊れる（コンテナの git 2.39 には相対パスで記録する設定がない）。依存パッケージは worktree ごとに `npm ci`、`.worktreeinclude` は `.dev.vars` だけ（`.env` はコンテナの環境変数として読み込み済み） |
 | モック | 捨てる。Worker 名は変えず、本実装のデプロイでモックを上書きする | モック（`mock/step1`）の共通のルール・domain・テストは、必要なものだけ本実装に移す |
 
 ## 2. 仕組みで守っているもの
@@ -31,6 +33,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | 生成した型が `wrangler.jsonc` と合っていること | `npm run types:check`（CI と `npm run check` で実行） | 同上 |
 | リモートに当てたマイグレーションを書き換えないこと、番号が重ならないこと | `npm run migrations:check`（CI と `npm run check` で実行） | `scripts/check-migrations.ts`、`scripts/migrations-rules.ts` |
 | `migrations/APPLIED` を人間だけが更新すること | Claude Code の deny（`Edit`）。ほかは `AGENTS.md` のルールと、PR のレビュー | `.claude/settings.json` |
+| メインの作業ディレクトリの検査に worktree を含めないこと | `.gitignore`（Biome が読む）、`biome.json`、`vitest.config.ts` の exclude、`.vscode/settings.json`（検索と監視）。型チェックは tsconfig の include の外 | 同左 |
 | 整形と Lint の自動修正 | Claude Code の編集後のフック（コンテナの中で動かしているときだけ） | `.claude/settings.json`、`scripts/format-edited.ts` |
 | デプロイ・リモートの操作をしない | Claude Code の deny。ほかのエージェントは `AGENTS.md` のルールだけ | `.claude/settings.json` |
 | `.env`・`.dev.vars` を読まない | Claude Code の deny（`Read`）。シェルの `cat` などには効かない | 同上 |
@@ -46,6 +49,9 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | ② AI 設定と実行の入口 | `npm run check`、`scripts/in-container.sh`、型の生成の整理、`AGENTS.md`・`CLAUDE.md`・`.claude/settings.json`、Dev Container への Claude Code の追加、このファイル | PR #5 |
 | ③ マイグレーションの検査 | 書き換え・番号の重なりを見つけるスクリプト、適用済みの境界（`migrations/APPLIED`）、`docs/migrations.md`（列を消す変更は 2 段階、シードの分け方） | この PR |
 | ④ DB アクセスの試作 | 行の型、`batch` のヘルパー、DB の列と型を突き合わせるテスト。必要なら `0002` を直す | これから |
+| ⑤ 開発運用の土台 | ラベル作成スクリプト、イシュー・PR のテンプレート、運用のコマンド、worktree の整備 | この PR |
+| ⑥ 開発運用の自動化 | GitHub Actions（サブイシューの自動クローズと依存の解消、人間のみのラベルの見張り、承認の無効化、状況報告、指標） | これから |
+| ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例。Dev Container に `claude` コマンドを入れるのは別の小さな PR | これから |
 
 ④ のあと、人間が `0002` をリモートに当てる。そのあとは画面の実装と一緒に進める：CSS のビルド → htmx・Alpine と最初の画面 → E2E → `src/domain/` のカバレッジ、依存の更新（Dependabot）。
 
@@ -55,6 +61,8 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 - [ ] Claude Code の deny のパターンが効くか（`/permissions` で確かめる）
 - [ ] Dev Container の中で Claude Code の拡張機能が動き、作り直してもログインが残るか
 - [ ] Copilot が `AGENTS.md` を読むか（`AGENTS.md` にだけ書いた決まりを質問して確かめる）
+- [x] Claude Code（2.1.337）で `.worktreeinclude` と `worktree.baseRef: "head"` が効くか → 効く（2026-12-07 に `claude -w` で確認）。今のブランチから分かれ、`.dev.vars` もコピーされる。ただしブランチ名は `worktree-<名前>` になるので、運用では `scripts/worktree-new.sh` を使う
+- [x] worktree の開発サーバーを同時に動かせるか → HTTP のポートだけでなく、デバッガのポート（既定 9229）も分けないと、2 つ目が起動しない（2026-12-07 に確認）。`npm run dev` は `PORT`・`INSPECTOR_PORT` で変えられる
 - [x] `"secrets": { "required": [] }` を入れても、ローカルの認証のスキップと `DEV_USER_EMAIL` が動くか → `DEV_USER_EMAIL` を `vars` に宣言すれば動く（2026-11-24 に確認）
 - [ ] DB（`0002` を当てる前）：`batch` の 2 つ目の文が失敗したとき 1 つ目も戻るか、UPSERT で `created_at` が変わらないか、一覧が部分インデックスを使うか（`EXPLAIN QUERY PLAN`）、CHECK 違反のときのエラーの形
 - [ ] daisyUI をビルドに変えても、`app.css` の上書きが優先されるか（`docs/design.md` 6章は、CDN 版が `@layer` の中にあることを前提にしている）
