@@ -72,6 +72,16 @@ describe("summarizeParent", () => {
   });
 });
 
+describe("作業:実装待ち", () => {
+  it("進行中・待ちの欄に「作業:実装待ち」として出す。人の対応が必要なものには入れない", () => {
+    const subs = [sub(9, ["作業:実装待ち"])];
+    const s = summarizeParent(PARENT, subs, NOW);
+    expect(s.waitingImpl).toEqual(["#9 サブ9"]);
+    expect(s.needsHuman).toEqual([]);
+    expect(buildStatusReport(PARENT, subs, NOW)).toContain("### 進行中・待ち\n- #9 サブ9 — 作業:実装待ち");
+  });
+});
+
 describe("buildStatusReport", () => {
   it("書き換えるための印と、各項目の見出しを入れる。空の項目は「なし」", () => {
     const text = buildStatusReport(PARENT, [], NOW);

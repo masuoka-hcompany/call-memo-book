@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { decideDependencies, planInvalidation, workLabelsToRemove } from "../../../scripts/automation/decide.ts";
+import {
+  decideDependencies,
+  decidePlanApproval,
+  planInvalidation,
+  workLabelsToRemove,
+} from "../../../scripts/automation/decide.ts";
 
 const BODY = "### 背景\nx\n\n### 受け入れ条件\n- AC-1: a\n\n### 対象外\nなし\n\n### 参考情報\nなし";
 const AC_CHANGED = BODY.replace("- AC-1: a", "- AC-1: b");
@@ -82,5 +87,45 @@ describe("decideDependencies", () => {
 describe("workLabelsToRemove", () => {
   it("作業: のラベルだけを外す（目印のラベルは残す）", () => {
     expect(workLabelsToRemove(["作業:レビュー待ち", "引き継ぎ", "要判断"])).toEqual(["作業:レビュー待ち"]);
+  });
+});
+
+describe("decidePlanApproval", () => {
+  const base = {
+    commentBody: "v2 承認",
+    authorAssociation: "OWNER",
+    labels: ["作業:プラン確認中"],
+    latestPlanVersion: 2,
+  };
+
+  it("最新の実装プランの版への承認なら、付け替える", () => {
+    expect(decidePlanApproval(base)).toEqual({ action: "approve", version: 2 });
+  });
+
+  it("引用のあとに書いた承認も読む。メンバー・コラボレーターも承認できる", () => {
+    const body = "> ## 実装プラン(v2)\n> - 手順\n\nv2承認します";
+    expect(decidePlanApproval({ ...base, commentBody: body, authorAssociation: "COLLABORATOR" })).toEqual({
+      action: "approve",
+      version: 2,
+    });
+    expect(decidePlanApproval({ ...base, authorAssociation: "MEMBER" }).action).toBe("approve");
+  });
+
+  it("古い版への承認や、実装プランがないときは、付け替えずに知らせる", () => {
+    expect(decidePlanApproval({ ...base, commentBody: "v1 承認" })).toEqual({ action: "stale", version: 1, latest: 2 });
+    expect(decidePlanApproval({ ...base, latestPlanVersion: null })).toEqual({
+      action: "stale",
+      version: 2,
+      latest: null,
+    });
+  });
+
+  it.each([
+    ["承認の返信でない", { commentBody: "プランを読みました。承認は明日します" }],
+    ["引用の中だけに承認がある", { commentBody: "> v2 承認\n\n上のとおりでしょうか？" }],
+    ["メンバーでない人の承認", { authorAssociation: "NONE" }],
+    ["作業:プラン確認中 が付いていない", { labels: ["作業:実装中"] }],
+  ])("何もしない：%s", (_, extra) => {
+    expect(decidePlanApproval({ ...base, ...extra }).action).toBe("ignore");
   });
 });

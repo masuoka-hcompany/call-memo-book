@@ -12,6 +12,7 @@ export const LABEL = {
   WAITING_DEPS: "作業:依存待ち",
   READY: "作業:着手可",
   PLAN_REVIEW: "作業:プラン確認中",
+  WAITING_IMPL: "作業:実装待ち",
   IMPLEMENTING: "作業:実装中",
   REVIEW: "作業:レビュー待ち",
 } as const;
@@ -114,6 +115,15 @@ export function parseClosingIssues(body: string | null | undefined): number[] {
 // 実装プランのコメント「## 実装プラン(v2)」の版。実装プランでなければ null
 export function parsePlanVersion(body: string | null | undefined): number | null {
   const m = /^\s*##[ \t]*実装プラン[ \t]*[(（][ \t]*v(\d+)[ \t]*[)）]/.exec(normalizeNewlines(body ?? ""));
+  return m?.[1] ? Number(m[1]) : null;
+}
+
+/**
+ * 実装プランへの承認の返信「v2 承認」の版。承認の返信でなければ null。
+ * 引用（「>」で始まる行）の中は見ない（GitHub の「Quote reply」は、引用のあとに返信を書くため）。
+ */
+export function parseApprovalVersion(body: string | null | undefined): number | null {
+  const m = /^[ \t]*v(\d+)[ \t]*承認/m.exec(normalizeNewlines(body ?? ""));
   return m?.[1] ? Number(m[1]) : null;
 }
 
