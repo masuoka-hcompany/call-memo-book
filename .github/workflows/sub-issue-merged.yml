@@ -1,0 +1,39 @@
+# サブイシューの自動クローズと、依存の解消（docs/operation-rules.md の「自動化の第1段階」）
+# PR がマージされたら、PR 本文の「Closes #番号」のサブイシューを閉じ、そのあと依存が解消したサブイシューを「作業:着手可」にする。
+# 1 つのワークフローの中で、クローズ → 依存の解消 の順に行う。処理は scripts/automation/close-merged-sub-issues.ts
+#
+# pull_request_target にする理由：統合ブランチに、このワークフローのファイルがなくても動くようにするため（既定ブランチのものが動く）。
+# PR のコードは checkout も実行もしない（読むのは、イベントに入っている PR の本文だけ）。
+name: サブイシューの自動クローズと依存の解消
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  # 依存の解消が同時に動いて、同じイシューに 2 回コメントしないようにする
+  group: sub-issue-merged
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # PR のブランチでもマージ先でもなく、既定ブランチのスクリプトを使う
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/automation/close-merged-sub-issues.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,36 @@
+# 状況報告（docs/operation-rules.md の「状況報告」）
+# 平日の朝 8:00（日本時間）に、「ステータス:開発中」の親イシューごとに、報告のコメント 1 つを書き換える。
+# リポジトリの変数 STATUS_SUMMARY_ISSUE にイシュー番号があれば、全体のまとめをそのイシューに書く。
+# 処理は scripts/automation/report-status.ts
+name: 状況報告
+
+on:
+  schedule:
+    # 日本時間の月〜金 8:00（UTC の日〜木 23:00）
+    - cron: "0 23 * * 0-4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: status-report
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/automation
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/automation/report-status.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATUS_SUMMARY_ISSUE: ${{ vars.STATUS_SUMMARY_ISSUE }}
