@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkBody, checkCommand, findGhCalls, splitWords } from "../../scripts/gh-guard-rules";
+import { CLAUDE_MARKER, checkBody, checkCommand, findGhCalls, splitWords } from "../../scripts/gh-guard-rules";
+
+/** Claude が書いた目印の行 */
+const M = `\n\n${CLAUDE_MARKER}\n`;
 
 const noFiles = () => undefined;
 const files =
@@ -111,7 +114,7 @@ describe("コメントの本文", () => {
   });
 
   it("--body-file のファイルの中身を調べる", () => {
-    const read = files({ "/tmp/x/b.md": "/claude 直して", "ok.md": "引き継ぎメモ" });
+    const read = files({ "/tmp/x/b.md": "/claude 直して", "ok.md": `引き継ぎメモ${M}` });
     expect(blocked("gh issue comment 3 --body-file /tmp/x/b.md", read)).toBe(true);
     expect(blocked("gh issue comment 3 -F ok.md", read)).toBe(false);
     expect(blocked("gh api repos/o/r/issues/3/comments -F body=@/tmp/x/b.md", read)).toBe(true);
@@ -123,8 +126,7 @@ describe("コメントの本文", () => {
   });
 
   it("同じコマンドで書き出すファイルは、まだなくても止めない", () => {
-    const command =
-      "cat > /tmp/s/b.md <<'EOF'\n## 引き継ぎメモ\n- 完了:AC-1\nEOF\ngh issue comment 3 --body-file /tmp/s/b.md";
+    const command = `cat > /tmp/s/b.md <<'EOF'\n## 引き継ぎメモ\n- 完了:AC-1${M}EOF\ngh issue comment 3 --body-file /tmp/s/b.md`;
     expect(blocked(command)).toBe(false);
   });
 
@@ -144,15 +146,56 @@ describe("コメントの本文", () => {
   it.each([
     [
       "一時フォルダのパス（/tmp/claude-1000/）",
-      "cat > /tmp/claude-1000/s/b.md <<'EOF'\n## 引き継ぎメモ\nEOF\ngh issue comment 3 --body-file /tmp/claude-1000/s/b.md",
+      `cat > /tmp/claude-1000/s/b.md <<'EOF'\n## 引き継ぎメモ${M}EOF\ngh issue comment 3 --body-file /tmp/claude-1000/s/b.md`,
     ],
-    ["文中の「/claude」", "cat > b.md <<'EOF'\n目印は「/claude」です\nEOF\ngh issue comment 3 --body-file b.md"],
+    ["文中の「/claude」", `cat > b.md <<'EOF'\n目印は「/claude」です${M}EOF\ngh issue comment 3 --body-file b.md`],
     [
       "文中の vN 承認",
-      "cat > b.md <<'EOF'\n- 実装プランの v2 承認を待っている\nEOF\ngh issue comment 3 --body-file b.md",
+      `cat > b.md <<'EOF'\n- 実装プランの v2 承認を待っている${M}EOF\ngh issue comment 3 --body-file b.md`,
     ],
   ])("同じコマンドの中で書いた本文でも止めない：%s", (_, command) => {
     expect(blocked(command)).toBe(false);
+  });
+
+  it.each([
+    ["--body-file のファイル", "gh issue comment 3 --body-file memo.md"],
+    ["--body の値", `gh pr comment 3 --body "直しました"`],
+    ["ヒアドキュメント", "cat > b.md <<'EOF'\n直しました\nEOF\ngh issue comment 3 --body-file b.md"],
+    ["本文つきのレビュー", "gh pr review 3 --comment --body-file memo.md"],
+    ["最後のコメントの書き換え", "gh issue comment 3 --edit-last --body-file memo.md"],
+    ["gh api でのコメント", "gh api repos/o/r/issues/3/comments -F body=@memo.md"],
+    ["gh api でのコメントの書き換え", "gh api -X PATCH repos/o/r/issues/comments/9 -F body=@memo.md"],
+  ])("目印のないコメントを止める：%s", (_, command) => {
+    expect(blocked(command, files({ "memo.md": "直しました\n" }))).toBe(true);
+  });
+
+  it.each([
+    ["--body-file のファイル", "gh issue comment 3 --body-file memo.md"],
+    ["--body の値", `gh pr comment 3 --body "直しました${M}"`],
+    ["ヒアドキュメント", `cat > b.md <<'EOF'\n直しました${M}EOF\ngh issue comment 3 --body-file b.md`],
+    ["gh api でのコメント", "gh api repos/o/r/issues/3/comments -F body=@memo.md"],
+  ])("目印のあるコメントは止めない：%s", (_, command) => {
+    expect(blocked(command, files({ "memo.md": `直しました${M}` }))).toBe(false);
+  });
+
+  it.each([
+    ["本文なしのレビューの承認", "gh pr review 3 --approve"],
+    ["最後のコメントの削除", "gh issue comment 3 --delete-last --yes"],
+  ])("本文のない操作には目印を求めない：%s", (_, command) => {
+    expect(blocked(command)).toBe(false);
+  });
+
+  it("目印の付け忘れは、Claude が自分で直してよいもの（fixable）として止める。ほかの理由は fixable にしない", () => {
+    expect(checkCommand("gh issue comment 3 --body-file memo.md", files({ "memo.md": "直しました" }))).toMatchObject({
+      block: true,
+      fixable: true,
+    });
+    expect(checkCommand(`gh issue comment 3 --body "/claude やって${M}"`, noFiles)).not.toHaveProperty("fixable");
+  });
+
+  it("コメントでない gh の呼び出しには目印を求めない", () => {
+    expect(blocked("gh issue list")).toBe(false);
+    expect(blocked("gh pr create --draft --base main --body-file pr.md", files({ "pr.md": "本文" }))).toBe(false);
   });
 
   it("読めない本文のファイルは、中身を確かめられないので止める", () => {
