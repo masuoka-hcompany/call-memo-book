@@ -22,7 +22,7 @@ describe("resolveSetting：担当者のいる行（AC-1〜AC-5）", () => {
     { ac: "AC-2", contact: "decline", company: "unset", value: "decline", source: "contact" },
     { ac: "AC-3", contact: "unset", company: "connect", value: "connect", source: "company" },
     { ac: "AC-3", contact: "unset", company: "decline", value: "decline", source: "company" },
-    { ac: "AC-4", contact: "unset", company: "unset", value: "unset", source: "company" },
+    { ac: "AC-3・AC-4", contact: "unset", company: "unset", value: "unset", source: "company" },
   ];
 
   test.each(
