@@ -109,6 +109,7 @@ docker compose exec app npm run deploy
 | `npm run destroy`          | 確認の後、自分の Worker と D1 を削除し、`wrangler.jsonc` をプレースホルダに戻す       |
 | `npm run check`            | Lint・型チェック・テストをまとめて実行する（PR の CI と同じ内容）                     |
 | `npm test`                 | テストを実行する（Workers ランタイム上で動く）                                        |
+| `npm run css:build`        | CSS を作る（`npm run dev`・`npm test`・デプロイの前に自動で動く）                     |
 | `npm run typecheck`        | 型チェックする（src・test・scripts）                                                  |
 | `npm run types`            | `wrangler.jsonc` から型（`worker-configuration.d.ts`）を作り直す                      |
 | `npm run migrations:check` | マイグレーションの決まり（`docs/migrations.md`）を確かめる                            |
@@ -136,7 +137,8 @@ docker compose exec app npm run deploy
 │   ├── index.tsx            エントリポイント（ミドルウェアとルートの登録）
 │   ├── middleware/access.ts Cloudflare Access の JWT 検証
 │   ├── routes/items.tsx     CRUD サンプル（一覧・登録・削除）
-│   ├── views/Layout.tsx     共通レイアウト（Hono JSX）
+│   ├── styles/app.css       CSS の入力ファイル（Tailwind ＋ daisyUI）
+│   ├── views/AppLayout.tsx  全画面で共通のレイアウト（Layout.tsx は items サンプル用）
 │   └── types.ts             Hono の型（Bindings / Variables）
 ├── test/                    テスト（@cloudflare/vitest-plugin）
 ├── compose.yaml / Dockerfile ローカル開発用コンテナ

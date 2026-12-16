@@ -16,6 +16,12 @@
   // プレビュー URL は Access アプリケーションの対象外になるため無効にする
   "preview_urls": false,
 
+  // CSS のビルド。wrangler dev とデプロイの前に動き、dev では src/ を変えるたびに動く。
+  // 出力先（dist/）は監視の対象（src/）の外に置く。中に置くと、ビルドがくり返し動いてしまう
+  "build": { "command": "npm run css:build", "watch_dir": "src" },
+  // ビルドした CSS を文字列として読み込み、Access の認証を通ったあとで返す（src/routes/assets.ts）
+  "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
+
   "observability": {
     "enabled": true
   },

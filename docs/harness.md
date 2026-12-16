@@ -19,7 +19,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | Lint／Format | Biome だけを続ける。コミット前のフックは入れず、Claude Code の編集後のフックと CI で守る | コミット前のフックは、`node_modules` のないホスト側で動かない。SQL・Markdown の整形ツールは入れない |
 | DB へのアクセス | 素の SQL ＋手書きの型。ORM（Drizzle・Prisma）は入れない。次点は Kysely（クエリだけ） | 型は `src/repo/schema.ts` の 1 か所に書き、DB と合っていることをテストで確かめる（`test/db/schema.test.ts`）。repo の関数は、テスト用の D1 で実際に動かしてテストする。`docs/db/queries.md` に SQL がそろっている。このスキーマ（`COLLATE NOCASE`、式を使う CHECK、降順の部分インデックス）は、ORM のマイグレーション生成では表しきれず、生成物を手で直すことになる |
 | マイグレーション | 適用は `wrangler d1 migrations apply` のまま。書き換えと番号の重なりを CI で見つける | 決まりは `docs/migrations.md`。リモートに当てたものは書き換えない。どこまで当てたかは `migrations/APPLIED`（いまは `0001`）。`0002` は、当てる前に DB アクセスの試作でスキーマを固める |
-| フロントのビルド | Tailwind ＋ daisyUI だけを CLI でビルドする。JS はバンドルしない。クライアントの動きは Alpine.js（予定） | `@tailwindcss/browser`（ブラウザ上で CSS を作る方式）は本番向けではない。hono/jsx/dom はクライアント用のバンドルが要るので使わない |
+| フロントのビルド | Tailwind ＋ daisyUI だけを CLI でビルドする（`npm run css:build`。wrangler の `build` から呼ぶので、開発サーバーでもデプロイでも先に動く）。JS はバンドルしない。クライアントの動きは Alpine.js（予定） | `@tailwindcss/browser`（ブラウザ上で CSS を作る方式）は本番向けではない。hono/jsx/dom はクライアント用のバンドルが要るので使わない |
 | E2E | Playwright で主要な流れを数本。htmx・Alpine を使う最初の画面のあとに入れる（予定） | いまのテストは HTML の文字列までしか見られない。認証は、すでにあるローカル用の分岐（`ENVIRONMENT=local` かつ localhost）を使う |
 | 開発の運用 | イシューから始める（`docs/operation-rules.md`）。手順は `.claude/commands/` のコマンド、テンプレートは `.github/` | 2026-12-07 に土台を入れた。GitHub Actions による自動化（PR #14）と、手元のフック（人間だけが行う gh の操作を止める）を足した |
 | 並行開発（worktree） | `scripts/worktree-new.sh` で `.claude/worktrees/` に作る。開発用コンテナの中だけで作る・使う・消す | `claude -w` はブランチ名を指定できず、`feat/<親>-<サブ>` の決まりを守れない。git は worktree の場所を絶対パスで記録するので、ホストとコンテナで混ぜると壊れる（コンテナの git 2.39 には相対パスで記録する設定がない）。依存パッケージは worktree ごとに `npm ci`、`.worktreeinclude` は `.dev.vars` だけ（`.env` はコンテナの環境変数として読み込み済み） |
@@ -54,6 +54,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | ② AI 設定と実行の入口 | `npm run check`、`scripts/in-container.sh`、型の生成の整理、`AGENTS.md`・`CLAUDE.md`・`.claude/settings.json`、Dev Container への Claude Code の追加、このファイル | PR #5 |
 | ③ マイグレーションの検査 | 書き換え・番号の重なりを見つけるスクリプト、適用済みの境界（`migrations/APPLIED`）、`docs/migrations.md`（列を消す変更は 2 段階、シードの分け方） | PR #6 |
 | ④ DB アクセスの試作 | 行の型（`src/repo/schema.ts`）、会社・担当者・利用者の repo、DB の列と型を突き合わせるテスト、制約と D1 の動きのテスト。`0002` は直さずに済んだ | PR #7（main に入っていなかったので、`0002` の変更（PR #33）に合わせて入れ直した） |
+| ④′ 画面の土台 | CSS のビルド、共通レイアウト、入力欄・確認ダイアログなどの部品をモックから移す。htmx・Alpine は含まない | この PR |
 | ⑤ 開発運用の土台 | ラベル作成スクリプト、イシュー・PR のテンプレート、運用のコマンド、worktree の整備 | PR #9 |
 | ⑥ 開発運用の自動化 | GitHub Actions（サブイシューの自動クローズと依存の解消、人間のみのラベルの見張り、承認の無効化、状況報告、指標） | PR #14 |
 | ⑥′ 実装プランの承認のラベル | 「vN 承認」の返信で、GitHub Actions が「作業:プラン確認中」を「作業:実装待ち」に付け替える | この PR |
@@ -74,7 +75,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 - [x] `"secrets": { "required": [] }` を入れても、ローカルの認証のスキップと `DEV_USER_EMAIL` が動くか → `DEV_USER_EMAIL` を `vars` に宣言すれば動く（2026-11-24 に確認）
 - [x] DB（`0002` を当てる前）：`batch` の 2 つ目の文が失敗したとき 1 つ目も戻るか、UPSERT で `created_at` が変わらないか、一覧が部分インデックスを使うか（`EXPLAIN QUERY PLAN`）、CHECK 違反のときのエラーの形 → すべて設計どおり。テストにして残した（`test/db/`。2026-11-24 に確認。ローカルの D1 での結果で、リモートでは確かめていない）
   - CHECK 違反のエラーは `CHECK constraint failed: …`、外部キーは `FOREIGN KEY constraint failed`、一意は `UNIQUE constraint failed: users.email` の形のメッセージで、例外として投げられる
-- [ ] daisyUI をビルドに変えても、`app.css` の上書きが優先されるか（`docs/design.md` 6章は、CDN 版が `@layer` の中にあることを前提にしている）
+- [ ] daisyUI をビルドに変えても、`app.css` の上書きが優先されるか → ビルドした CSS では、daisyUI と Tailwind の規則はすべて `@layer` の中、`app.css` の規則は外に出る（2026-12-16 に確認）。ブラウザでの見た目はまだ確かめていない
 - [ ] htmx は 2 か 4 か：最初の画面で、GET・POST・入力エラーの表示・Alpine との併用を試す
 
 ## 5. 後回しにしたこと
