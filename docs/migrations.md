@@ -89,8 +89,19 @@ SQLite は、CHECK 制約・列の型・NOT NULL を `ALTER TABLE` で変えら�
 | 種類 | 置き場所 |
 |---|---|
 | 本番にも要る初期データ | マイグレーションに INSERT で書く |
-| ローカルの開発用のデータ | `seed/seed.sql`（`npm run db:seed:local`）。実データを入れない |
+| ローカルの開発用のデータ（サンプルの `items`） | `seed/seed.sql`（`npm run db:seed:local`）。実データを入れない |
+| ローカルの開発用のデータ（STEP1 の 7 テーブル） | `seed/common/` の CSV（`npm run db:seed:common:local`）。勉強会の共通ダミーデータなので、CSV は書き換えない |
 | テスト用のデータ | テストごとに、必要な分だけ作る。全テストで共有する大きなデータは作らない |
+
+### 共通ダミーデータの入れ方
+
+`npm run db:seed:common:local` は、CSV をこのリポジトリのテーブルの形に変換して、ローカルの D1 に入れる。先に `npm run db:migrate:local` でテーブルを作っておく。
+
+- **STEP1 の 7 テーブルの行をすべて消してから入れる。** 何度実行しても同じ中身になる代わりに、画面から登録したデータも消える。`items` には触らない
+- 入れる先はローカルだけ。別の保存先で試すときは `npm run db:seed:common:local -- --persist-to <フォルダ>`
+- CSV に制約に合わない行があると、ファイル名・行番号・理由を表示し、何も入れずに止まる。その行をどう扱うかは人間が決める
+- 必須の列の値が CSV で空のときは、`scripts/common-seed-rules.ts` の `FILLS` に書いた行だけ値を補い、補った値を実行のときに表示する。CSV にない更新者・作成日時などの補い方も、同じファイルにある
+- テーブルの列や CSV を変えたら、`scripts/common-seed-rules.ts` も直す（テストが、CSV を変換してテスト用の D1 に入るかを確かめる）
 
 ## 7. 戻し方
 

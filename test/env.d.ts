@@ -4,3 +4,9 @@ declare namespace Cloudflare {
     TEST_MIGRATIONS: import("cloudflare:test").D1Migration[];
   }
 }
+
+// CSV を文字列として読み込む（Vite の ?raw）
+declare module "*.csv?raw" {
+  const text: string;
+  export default text;
+}

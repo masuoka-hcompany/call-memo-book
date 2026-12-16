@@ -104,6 +104,7 @@ docker compose exec app npm run deploy
 | `npm run dev`              | ローカル開発サーバーを起動する（<http://localhost:8787>）                             |
 | `npm run db:migrate:local` | ローカル D1 にマイグレーションを適用する                                              |
 | `npm run db:seed:local`    | ローカル D1 に seed（`seed/seed.sql`）を投入する                                      |
+| `npm run db:seed:common:local` | 勉強会の共通ダミーデータ（`seed/common/` の CSV）を、ローカル D1 に入れる。**ローカルの利用者・宛先・会社・担当者・取次可否・取次メモは、すべて消えて入れ直しになる**（`items` は変わらない） |
 | `npm run deploy`           | リモート D1 にマイグレーションを適用し、`wrangler deploy` する                        |
 | `npm run destroy`          | 確認の後、自分の Worker と D1 を削除し、`wrangler.jsonc` をプレースホルダに戻す       |
 | `npm run check`            | Lint・型チェック・テストをまとめて実行する（PR の CI と同じ内容）                     |
@@ -130,7 +131,7 @@ docker compose exec app npm run deploy
 │   └── cloudflare-setup.md  Cloudflare 側の設定手順（アカウント・Access・ログイン方法）
 ├── migrations/              D1 のマイグレーション（スキーマはここで管理する）
 ├── scripts/                 setup / deploy / destroy などの Node.js スクリプト
-├── seed/                    ローカル D1 用のダミーデータ
+├── seed/                    ローカル D1 用のダミーデータ（common/ は勉強会の共通 CSV）
 ├── src/
 │   ├── index.tsx            エントリポイント（ミドルウェアとルートの登録）
 │   ├── middleware/access.ts Cloudflare Access の JWT 検証
