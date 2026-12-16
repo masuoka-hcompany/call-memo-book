@@ -159,7 +159,7 @@ erDiagram
     INTEGER company_id PK,FK
     INTEGER recipient_id PK,FK
     TEXT value "connect / decline"
-    TEXT created_at "最初に保存した日時"
+    TEXT created_at "行を作った日時"
     INTEGER updated_by FK
     TEXT updated_at
   }
@@ -167,7 +167,7 @@ erDiagram
     INTEGER contact_id PK,FK
     INTEGER recipient_id PK,FK
     TEXT value "connect / decline"
-    TEXT created_at "最初に保存した日時"
+    TEXT created_at "行を作った日時"
     INTEGER updated_by FK
     TEXT updated_at
   }
@@ -229,7 +229,7 @@ erDiagram
 | 仕様書 Q-12 | 会社の電話番号の使い方（検索対象にするか、同じ番号の会社を登録できるか など） | `companies.phone` を任意の列として持つ。一意にしない。検索の SQL には入れていない | 検索の対象にするなら `queries.md` 2.1 の条件に `instr(c.phone, ?)` を足す。一意にするなら部分 UNIQUE インデックス（`WHERE phone <> '' AND deleted_at IS NULL`）を足すマイグレーション |
 | Q-M24 | DB に直接登録した宛先の更新者・更新日時 | `recipients.updated_by`・`updated_at` を NULL にできるようにする（両方 NULL か、両方あるか） | 「システム」の利用者を作るなら NOT NULL にできる |
 | Q-M33 | 対処済みの切り替えで、取次メモの更新者・更新日時も記録するか。既に対処済みのときに上書きするか | 上書きしない形の UPDATE（`WHERE done_at IS NULL`）。更新者・更新日時は書かない（モックの仮の形） | 記録するなら UPDATE に `updated_by`・`updated_at` を足すだけ（列は変わらない） |
-| Q-M17 | 取次可否の「保存」で、値を変えていない宛先の更新者も更新するか | 利用者が画面で変えた宛先だけ記録する。画面を開いたときの値と比べる（モックは保存時点の DB の値と比べていたが、古い画面からの保存で他の人の変更を巻き戻すため変えた。`queries.md` 3.4） | 全部記録するなら、比べずにすべての宛先を UPSERT し、`WHERE` を外す |
+| Q-M17 | 取次可否の「保存」で、値を変えていない宛先の更新者も更新するか | 利用者が画面で変えた宛先だけ記録する。画面を開いたときの値と比べる（モックは保存時点の DB の値と比べていたが、古い画面からの保存で他の人の変更を巻き戻すため変えた。`queries.md` 3.4） | 全部記録するなら、比べずに「つなぐ」「つながない」の宛先をすべて UPSERT し（`WHERE` を外す）、「未設定」の宛先は DELETE する。「未設定」の宛先は行がないので、更新者は記録できない |
 | 仕様書 Q-07・Q-08 | データ量・性能 | 仮に、社内の電話の記録として少量（会社は数千まで、取次メモは年に数万件まで）と想定。部分一致は削除されていない行を全件見る | 大きければ FTS5 を検討 |
 | 仕様書 Q-09 | バックアップ | 設計では何もしない。D1 の Time Travel（指定した時点に戻せる。戻せる期間はプランによる）が使える | 方針しだい |
 
