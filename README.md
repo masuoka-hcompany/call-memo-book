@@ -187,7 +187,7 @@ docker compose exec app npm run deploy
 | `package.json` を変えたのに反映されない                                    | コンテナを再起動する（起動時に `package-lock.json` の変更を検知して `npm ci` する）。手動なら `node scripts/ensure-deps.ts`                                  |
 | `wrangler.jsonc` に `call_memo_book_db` のような D1 設定が増えた | `wrangler d1 create` の質問「設定に追加する」に Yes と答えたため（`npm run setup` では聞かれない）。`binding` が `DB` のもの以外を削除する |
 | `Docker Desktop is unable to start`                                        | Docker Desktop を再起動する（`docker desktop restart`）                                                                                                      |
-| ローカル D1 を作り直したい                                                 | `docker compose down -v` でボリュームごと削除する（node_modules と Claude Code のログイン情報も消える）                                                      |
+| ローカル D1 を作り直したい                                                 | `docs/migrations.md`「ローカルの D1 を作り直す」の手順で、D1 だけを作り直す（`docker compose down -v` は node_modules と Claude Code のログイン情報も消えるので使わない）                                                      |
 
 ## 7. 本採用時の移行チェックリスト
 

@@ -1,6 +1,6 @@
 // 取次可否と優先ルール（仕様書 3章・F-01・F-08・8.1）
 
-// 取次可否の値。DB 設計（docs/db/tables.md）と同じ値で表す
+// 取次可否の値。「つなぐ」「つながない」は DB 設計（docs/db/tables.md）と同じ値。「未設定」は DB に行を持たず、読み出すときに unset とする
 export const SETTING_VALUES = ["connect", "decline", "unset"] as const;
 export type SettingValue = (typeof SETTING_VALUES)[number];
 

@@ -74,16 +74,14 @@ CREATE TABLE contacts (
 
 -- 会社の担当者一覧（S-06）・担当者数（S-05）・相手の検索（S-01）・会社の削除
 CREATE INDEX contacts_active_company ON contacts (company_id, id) WHERE deleted_at IS NULL;
--- 取次メモの (contact_id, company_id) の外部キーの参照先（担当者と会社の組み合わせが正しいことを守る）
-CREATE UNIQUE INDEX contacts_id_company ON contacts (id, company_id);
 
 -- 取次可否（会社単位。F-08）。会社×宛先で1件。行がなければ「未設定」（更新者・更新日時なし）。
--- 一度保存したあとに「未設定」に戻したときは、行を残して value = 'unset' にする（更新者を記録するため）。
--- created_at は最初に保存した日時（UPSERT の更新では書かない）
+-- 一度保存したあとに「未設定」に戻したときは、行を物理削除する（戻した人・日時は残らない。docs/questions.md Q-M35）。
+-- created_at は行を作った日時（UPSERT の更新では書かない）
 CREATE TABLE company_settings (
   company_id INTEGER NOT NULL REFERENCES companies (id),
   recipient_id INTEGER NOT NULL REFERENCES recipients (id),
-  value TEXT NOT NULL CHECK (value IN ('connect', 'decline', 'unset')),
+  value TEXT NOT NULL CHECK (value IN ('connect', 'decline')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     CHECK (created_at IS strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '+0 seconds')),
   updated_by INTEGER NOT NULL REFERENCES users (id),
@@ -95,7 +93,7 @@ CREATE TABLE company_settings (
 CREATE TABLE contact_settings (
   contact_id INTEGER NOT NULL REFERENCES contacts (id),
   recipient_id INTEGER NOT NULL REFERENCES recipients (id),
-  value TEXT NOT NULL CHECK (value IN ('connect', 'decline', 'unset')),
+  value TEXT NOT NULL CHECK (value IN ('connect', 'decline')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     CHECK (created_at IS strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '+0 seconds')),
   updated_by INTEGER NOT NULL REFERENCES users (id),
@@ -104,7 +102,9 @@ CREATE TABLE contact_settings (
 );
 
 -- 取次メモ（F-02〜F-05）。会社名・氏名・電話番号は作成時の値を持つ（会社・担当者を後で編集しても変えない）。
--- 紐づく会社・担当者は任意（未登録の相手なら両方 NULL、会社だけの行から作成したら担当者が NULL）。
+-- 紐づけは担当者か会社のどちらか一方（担当者を選んだら contact_id だけ、会社だけの行なら company_id だけ、未登録の相手なら両方 NULL）。
+-- 担当者の会社は contacts.company_id からたどる（所属する会社は変わらない）。
+-- 状態の列は持たず、done_at が NULL なら未対処、あれば対処済みとする。
 -- 作成者・作成日時は作成時のまま変えない（アプリの UPDATE で変えない）
 CREATE TABLE memos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,13 +119,12 @@ CREATE TABLE memos (
   person_name TEXT NOT NULL DEFAULT '' CHECK (length(person_name) <= 255),
   phone TEXT NOT NULL DEFAULT '' CHECK (phone NOT GLOB '*[^0-9]*' AND length(phone) <= 15),
   company_id INTEGER REFERENCES companies (id),
-  contact_id INTEGER,
+  contact_id INTEGER REFERENCES contacts (id),
   -- 用件：callback（折り返し希望）／notify（連絡があったことをお伝え希望）／message（伝言希望）
   purpose TEXT NOT NULL CHECK (purpose IN ('callback', 'notify', 'message')),
   message TEXT NOT NULL DEFAULT '' CHECK (length(message) <= 1000),
   note TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 1000),
-  -- 状態：open（未対処）／done（対処済み）
-  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),
+  -- 対処済みにした人・日時（未対処なら両方 NULL）
   done_by INTEGER REFERENCES users (id),
   done_at TEXT CHECK (done_at IS strftime('%Y-%m-%dT%H:%M:%fZ', done_at, '+0 seconds')),
   created_by INTEGER NOT NULL REFERENCES users (id),
@@ -133,16 +132,12 @@ CREATE TABLE memos (
   updated_by INTEGER NOT NULL REFERENCES users (id),
   updated_at TEXT NOT NULL CHECK (updated_at IS strftime('%Y-%m-%dT%H:%M:%fZ', updated_at, '+0 seconds')),
   deleted_at TEXT CHECK (deleted_at IS strftime('%Y-%m-%dT%H:%M:%fZ', deleted_at, '+0 seconds')),
-  -- 担当者を紐づけるなら、その担当者の会社も紐づける（どちらかが NULL なら外部キーは確かめない）
-  FOREIGN KEY (contact_id, company_id) REFERENCES contacts (id, company_id),
-  CHECK (contact_id IS NULL OR company_id IS NOT NULL),
+  -- 紐づけるのは、担当者か会社のどちらか一方（両方は入れない）
+  CHECK (contact_id IS NULL OR company_id IS NULL),
   -- 折り返し希望なら電話番号は必須
   CHECK (purpose <> 'callback' OR phone <> ''),
-  -- 対処済みなら対処済みにした人・日時がある。未対処ならない（未対処に戻したら消す）
-  CHECK (
-    (status = 'open' AND done_by IS NULL AND done_at IS NULL)
-    OR (status = 'done' AND done_by IS NOT NULL AND done_at IS NOT NULL)
-  )
+  -- 対処済みにした人・日時は、両方あるか、両方ないか（未対処に戻したら両方消す）
+  CHECK ((done_by IS NULL) = (done_at IS NULL))
 );
 
 -- 取次メモ一覧（S-02）：受電日時の新しい順（同じなら作成日時の新しい順、ID の大きい順）
