@@ -26,6 +26,7 @@ AI エージェント（Claude Code、GitHub Copilot など）と人間の、共
 | `npm run lint` / `npm run format` | Biome でチェック／自動修正 |
 | `npm run typecheck` | 型チェック（src・test・scripts） |
 | `npm test` | テスト（Vitest。Workers ランタイム上で動き、テスト用の D1 にマイグレーションが当たる） |
+| `npm run css:build` | `src/styles/app.css` から `dist/app.css` を作る。`npm run dev` と `npm test` では先に動くので、ふだんは実行しなくてよい。`npx vitest` を直接使うときは、先に実行する |
 | `npm run types` | `wrangler.jsonc` から `worker-configuration.d.ts` を作り直す。`wrangler.jsonc` を変えたら実行する |
 | `npm run db:migrate:local` | ローカルの D1 にマイグレーションを当てる |
 
@@ -103,7 +104,9 @@ AI エージェント（Claude Code、GitHub Copilot など）と人間の、共
 
 - 見た目は Tailwind CSS ＋ daisyUI、サーバーと連携する動きは htmx、クライアントだけの小さな動きは Alpine.js。hono/jsx/dom は使わない
 - デザインのルールは `docs/design.md`（使ってよい色、使わない daisyUI のクラス、部品のルール）
-- これらはまだ main に入っていない。入れ方（CSS のビルド、htmx の版）は `docs/harness.md` の予定を見る
+- 画面は `src/views/AppLayout.tsx` で包み、部品は `src/views/components.tsx` のものを使う。見本は、ローカルの開発サーバーの `/__styleguide`
+- クラス名は、ソースにそのままの形で書く（文字列をつないで作ると、ビルドした CSS に入らない）
+- htmx と Alpine.js はまだ入っていない。入れ方（htmx の版）は `docs/harness.md` の予定を見る
 
 ## 開発の進め方
 

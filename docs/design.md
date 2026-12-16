@@ -1,9 +1,9 @@
-# デザインのルール（call memo book（仮）モック）
+# デザインのルール（call memo book（仮））
 
 画面（S-01〜S-11）を作るときは、このファイルに従う。迷ったら「色を足さない・飾りを足さない」を選ぶ。
 
-- 実装：`src/styles/app.css`（テーマと部品のクラス）、`src/views/Document.tsx`（CSS・JS の読み込み）
-- 見本：`/__styleguide`（`MOCK_MODE=true` のときだけ。各部品の見た目はここと同じにする）
+- 実装：`src/styles/app.css`（テーマと部品のクラス）、`src/views/Document.tsx`（CSS の読み込み）
+- 見本：`/__styleguide`（ローカルの開発サーバーだけ。各部品の見た目はここと同じにする）
 - 文言は `docs/spec.md` のとおり（AGENTS.md）。このファイルの文言の例も、仕様書にあるものだけを使っている
 
 ## 1. 方針
@@ -36,7 +36,7 @@
 
 ## 3. フォント
 
-- Noto Sans JP（Google Fonts）。`app.css` の先頭で読み込む
+- Noto Sans JP（Google Fonts）。`src/views/Document.tsx` で読み込む
 - 太さは **400 と 700 の2種類だけ**。700 は次の場所にだけ使う
   - 宛先名、判定、現在地のメニュー、主要ボタン、未対処
   - 例外：画面の見出し（h1・h2）と、内訳の採用された値（`source-adopted`）
@@ -97,10 +97,9 @@
 
 ### 4.6 メニュー（ヘッダー）
 
-- ヘッダーは、左にロゴ（赤の四角の点＋「call memo book（仮）」）とメニュー、右にログイン中の利用者名とモック用の切替を置く。下に線 `#DCDCD7`
+- ヘッダーは、左にロゴ（赤の四角の点＋「call memo book（仮）」）とメニュー、右にログイン中の利用者名を置く。下に線 `#DCDCD7`
 - メニューは `nav-item`。現在地には `aria-current="page"` を付ける（黒の太字と 2px の黒い下線）。それ以外は補助グレー
 - メニュー名は仕様書のとおり：相手検索／取次メモ一覧／会社一覧／宛先一覧
-- 「モック用：ログインユーザー切替」は、黄の破線枠と薄い黄の面で囲み、仕様の画面要素と区別する（モック専用）
 
 ### 4.7 完了メッセージ
 
@@ -124,30 +123,30 @@
 - daisyUI の `modal`（`<dialog>`）を使う。枠は `#DCDCD7`、影なし（`app.css` で指定済み）
 - 文言は仕様書のとおり（例：「この会社を削除しますか？ 所属する担当者も削除されます」）
 - ボタンは「キャンセル」＝補助、「削除する」＝通常。並びは左が「キャンセル」、右が「削除する」
-  - 「キャンセル」は `LABELS.cancel`（`src/views/labels.ts`）を使う。ボタン名は仕様書に書かれていないため仮の形（`docs/questions.md` Q-M03）
+  - 「キャンセル」は `DELETE_CANCEL_LABEL`（`src/views/messages.ts`）を使う（`docs/questions.md` Q-M03）
 
-### 4.10 【未決】バッジ（モック専用）
+### 4.10・4.11 モック専用の部品（使わない）
 
-- `badge badge-warning` で「【未決】Q-Mxx 〜」と表示する。ID は `docs/questions.md` と同じ
-- 未決の部品の近く（上か右）に置く。本番では使わない
-
-### 4.11 モック専用の表示
-
-- ログインユーザー切替と、まだ作っていない画面の仮のページの表示は、黄の破線枠と薄い黄の面（`MockBox`：`border border-dashed border-warning bg-warning/20`）で囲む。Tailwind と daisyUI の標準のクラスだけで作り、`app.css` には足していない
-- 文言は `src/views/labels.ts` の `MOCK_LABELS`
+【未決】バッジと、モック専用の枠・ログインユーザー切替は、モック（`mock/step1`）だけのもの。本実装には入れない。
 
 ### 4.12 部品の置き場所
 
-画面からは次の部品を使い、同じ見た目をその場で作り直さない（`/__styleguide` も同じ部品で表示している）。
+画面からは次の部品を使い、同じ見た目をその場で作り直さない。見本は `/__styleguide`（`src/routes/styleguide.tsx`。ローカルの開発サーバーでだけ開ける）。
 
 | 部品 | 置き場所 |
 |---|---|
-| ヘッダー（メニュー・ログイン中の利用者名・ログインユーザー切替）、画面の見出し、完了メッセージの位置 | `src/views/AppLayout.tsx`（画面は `src/routes/page.tsx` の `renderPage` で返す） |
-| 完了メッセージ、「削除」ボタンと確認ダイアログ、【未決】バッジ、モック専用の枠、取次メモの状態 | `src/views/components.tsx`（`FlashMessage`・`DeleteButton`・`PendingBadge`・`MockBox`・`MemoStatusLabel`） |
+| ヘッダー（メニュー・ログイン中の利用者名）、画面の見出し、完了メッセージの位置 | `src/views/AppLayout.tsx`（メニューの項目は `src/views/menu.ts`） |
+| 完了メッセージ、「削除」ボタンと確認ダイアログ | `src/views/components.tsx`（`FlashMessage`・`DeleteButton`） |
 | 入力欄（項目名・入力欄・エラーメッセージ。4.2・4.3） | `src/views/components.tsx`（1行：`TextField`、複数行：`TextAreaField`、プルダウン：`SelectField`。プルダウンは先頭に空の選択肢を置く）。幅は `max-w-xl` |
-| S-01 の取次可否の判定と内訳（5章） | `src/views/verdict.tsx`（`Verdict`・`Breakdown`）。`/__styleguide` の見本も同じ部品。採用値は `resolveSetting` で決めて渡す |
-| 宛先ごとの取次可否の表と「保存」ボタン（S-06・S-08） | `src/views/SettingsSection.tsx`（`SettingsSection`）。送られた値の読み取りは `src/routes/settings-form.ts` |
-| 完了メッセージ・確認ダイアログ・「保存」ボタンの文言 | `src/views/messages.ts` |
+| 確認ダイアログと、「保存」「削除」などのボタンの文言 | `src/views/messages.ts` |
+
+次の部品はまだない。その画面を作るときに、モックから移す。
+
+| 部品 | モックでの置き場所 |
+|---|---|
+| S-01 の取次可否の判定と内訳（5章） | `src/views/verdict.tsx` |
+| 宛先ごとの取次可否の表と「保存」ボタン（S-06・S-08） | `src/views/SettingsSection.tsx` |
+| 取次メモの状態（4.8） | `src/views/components.tsx` の `MemoStatusLabel` |
 
 - 入力画面は、入力欄を縦に並べ、最後に「保存」（主要ボタン）を置く（S-07 が最初の例）
 
@@ -195,15 +194,21 @@
 
 - 未設定は「未設定」と表示し、案内の文言は足さない（2026-11-16 決定。`docs/questions.md` Q-M02）。受電者がどう対応するかは全社ルールとして別途決める（仕様書 Q-11）
 
-## 6. CSS・JS の読み込み（ビルドしない）
+## 6. CSS・JS の読み込み
 
-- Tailwind は `@tailwindcss/browser`、daisyUI は CDN 版の `daisyui.css` を、バージョンを固定して読み込む（`src/views/Document.tsx` の `CDN`）
-- `src/styles/app.css` は Worker が `/styles/app.css` として返す（`wrangler.jsonc` の `rules` でテキストとして読み込む）
-- daisyUI の CDN 版はすべて `@layer` の中にある。`app.css` はレイヤーに入れていないので、詳細度にかかわらず `app.css` の規則が優先される
-- テーマは daisyUI の `@plugin "daisyui/theme"` ではなく、`[data-theme="rams-a"]` の CSS 変数で定義している（ビルドしないため。値は同じ）
+- `npm run css:build`（Tailwind の CLI）が `src/styles/app.css` から `dist/app.css` を作る。daisyUI は Tailwind のプラグインとして読み込む。`dist/` はコミットしない
+  - `npm run dev` とデプロイでは、wrangler が先にビルドする（`wrangler.jsonc` の `build`）。`npm test` の前にも動く
+  - CSS に入るのは、`src/` のファイルに書いたクラスだけ。クラス名は文字列をつないで作らない（例：`` `btn-${kind}` `` は見つけられない）
+- Worker が、Access の認証を通ったあとで `/styles/app.css` として返す（`src/routes/assets.ts`）
+- Tailwind と daisyUI の規則はすべて `@layer` の中に出る。`app.css` に書く部品の規則はレイヤーに入れていないので、詳細度にかかわらず `app.css` の規則が優先される
+- テーマは daisyUI の `@plugin "daisyui/theme"` ではなく、`[data-theme="rams-a"]` の CSS 変数で定義している
+- フォントは `src/views/Document.tsx` が Google Fonts から読み込む
+- JS はまだ読み込んでいない。htmx の版は、最初の画面で決める（`docs/harness.md` 4章）
 - 新しい部品の見た目が必要になったら、まず daisyUI と Tailwind の標準のクラスで作る。足りないときだけ `app.css` にクラスを足し、このファイルと `/__styleguide` にも足す
 
 ## 7. 確認結果
+
+モック（CDN 版の CSS）で確かめた結果。CSS のビルドに変えたあとは、ブラウザではまだ確かめていない。
 
 `/__styleguide` を Playwright（Chromium）で開き、computed style と実際の hover・クリック・Tab の操作で確かめた。「（見本）」の部品は疑似状態を固定したものなので、判定には通常の部品を使った。
 

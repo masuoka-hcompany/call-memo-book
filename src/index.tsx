@@ -3,7 +3,9 @@ import { csrf } from "hono/csrf";
 import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
 import { accessAuth } from "./middleware/access.ts";
+import { assets } from "./routes/assets.ts";
 import { items } from "./routes/items.tsx";
+import { styleguide } from "./routes/styleguide.tsx";
 import type { AppEnv } from "./types.ts";
 
 const app = new Hono<AppEnv>();
@@ -15,6 +17,8 @@ app.use(accessAuth());
 // フォーム POST を同一オリジンからのものに限定する
 app.use(csrf());
 
+app.route("/", assets);
+app.route("/", styleguide);
 app.route("/", items);
 
 export default app;
