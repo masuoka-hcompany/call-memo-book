@@ -78,14 +78,15 @@ ORDER BY r.id;  -- 宛先の登録順（仮。Q-M23）
 ```sql
 -- 1ページ分（1ページ50件）
 SELECT m.id, m.received_at, r.display_name AS recipient_name, m.company_name, m.person_name,
-       m.purpose, m.status, u.name AS created_by_name
+       m.purpose, m.done_at, u.name AS created_by_name  -- 状態は done_at の有無で判断する
 FROM memos m
 JOIN recipients r ON r.id = m.recipient_id      -- 削除された宛先の表示名も出す（Q-M30 の仮の形）
 JOIN users u ON u.id = m.created_by
 WHERE m.deleted_at IS NULL
   /* 宛先を選んだとき */      AND m.recipient_id = ?
   /* 「自分宛て」のとき */    AND m.recipient_id = ?   -- 1.2 で取った宛先の ID
-  /* 状態 */                  AND m.status = ?
+  /* 状態：未対処 */          AND m.done_at IS NULL
+  /* 状態：対処済み */        AND m.done_at IS NOT NULL
   /* 期間の始まり */          AND m.received_at >= ?   -- 始まりの日の 0:00（日本時間）を UTC にした値
   /* 期間の終わり */          AND m.received_at < ?    -- 終わりの日の翌日 0:00（日本時間）を UTC にした値
   /* キーワード */            AND (instr(m.company_name, ?k) > 0 OR instr(m.person_name, ?k) > 0
@@ -257,7 +258,8 @@ WHERE company_id = ?1 AND deleted_at IS NULL
   - 開いたときの値と比べれば、A が触っていない菊地は送られないので、B の変更が残る。2人が同じ宛先を変えたときは、あとから保存した方の値になる
 - SQL でも、同じ値での上書き（更新者だけが変わること）を防ぐ（`WHERE company_settings.value <> excluded.value`）
 - 会社・宛先が削除されていないときだけ保存する（画面を開いている間に削除されたとき、削除済みの会社・宛先に行を作らない）
-- `created_at` は最初に保存した日時。更新では書かない
+- `created_at` は行を作った日時。更新では書かない
+- 「つなぐ」「つながない」は UPSERT、「未設定」に戻した宛先は DELETE（行を物理削除する。戻した人・日時は残らない。Q-M35）
 
 ```sql
 INSERT INTO company_settings (company_id, recipient_id, value, created_at, updated_by, updated_at)
@@ -268,22 +270,30 @@ ON CONFLICT (company_id, recipient_id) DO UPDATE
   SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at
   WHERE company_settings.value <> excluded.value;
 -- 担当者単位は contact_settings / contact_id、存在の確かめは contacts にする
+
+-- 「未設定」に戻したとき。会社・宛先が削除されていないときだけ消す（削除済みの会社・宛先の取次可否は残す）
+DELETE FROM company_settings
+WHERE company_id = ?1 AND recipient_id = ?2
+  AND EXISTS (SELECT 1 FROM companies WHERE id = ?1 AND deleted_at IS NULL)
+  AND EXISTS (SELECT 1 FROM recipients WHERE id = ?2 AND deleted_at IS NULL);
 ```
 
-- 行がないときに「未設定」を送られた場合は、アプリが変化なしとみなして SQL を流さない（行がない＝未設定のまま）
+- 開いたときも「未設定」だった宛先は、変化なしとみなして SQL を流さない
+- DELETE で0行でも、宛先・会社が削除されていなければ、既に「未設定」なので問題ない
 
 ### 3.5 取次メモの作成・編集・削除（S-04・S-03・F-02・F-04）
 
 ```sql
--- 作成：作成者＝更新者、作成日時＝更新日時、状態は未対処。
+-- 作成：作成者＝更新者、作成日時＝更新日時。done_by・done_at は書かない（NULL＝未対処）。
+-- 紐づけ：担当者を選んだら contact_id だけ、会社だけの行なら company_id だけ、未登録の相手なら両方 NULL。
 -- 宛先が削除されていないときだけ入れる（画面を開いている間に宛先が削除されたとき、削除済みの宛先宛てのメモを作らない）
 INSERT INTO memos (recipient_id, received_at, company_name, person_name, phone, company_id, contact_id,
-                   purpose, message, note, status, created_by, created_at, updated_by, updated_at)
-SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'open', ?by, ?now, ?by, ?now
+                   purpose, message, note, created_by, created_at, updated_by, updated_at)
+SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?by, ?now, ?by, ?now
 WHERE EXISTS (SELECT 1 FROM recipients WHERE id = ?1 AND deleted_at IS NULL)
 RETURNING id;  -- 0行なら「宛先は必須です」（Q-M28 の仮の形）
 
--- 編集：作成者・作成日時・状態・紐づく会社と担当者は書かない。宛先が削除されていないときだけ
+-- 編集：作成者・作成日時・対処済みにした人と日時・紐づく会社と担当者は書かない。宛先が削除されていないときだけ
 UPDATE memos SET recipient_id = ?2, received_at = ?3, company_name = ?4, person_name = ?5, phone = ?6,
                  purpose = ?7, message = ?8, note = ?9, updated_by = ?by, updated_at = ?now
 WHERE id = ?1 AND deleted_at IS NULL
@@ -301,11 +311,11 @@ WHERE id = ?1 AND deleted_at IS NULL;
 既に対処済みのときは上書きしない（Q-M33 の仮の形。最初に対処済みにした人・日時を残す）。更新者・更新日時は書かない（Q-M33 で未決）。
 
 ```sql
-UPDATE memos SET status = 'done', done_by = ?by, done_at = ?now
-WHERE id = ?1 AND deleted_at IS NULL AND status = 'open';
+UPDATE memos SET done_by = ?by, done_at = ?now
+WHERE id = ?1 AND deleted_at IS NULL AND done_at IS NULL;
 
-UPDATE memos SET status = 'open', done_by = NULL, done_at = NULL
-WHERE id = ?1 AND deleted_at IS NULL AND status = 'done';
+UPDATE memos SET done_by = NULL, done_at = NULL
+WHERE id = ?1 AND deleted_at IS NULL AND done_at IS NOT NULL;
 ```
 
 ### 3.7 宛先の追加・編集・削除（S-11・S-10・F-09）

@@ -1,6 +1,6 @@
 # DB 設計（STEP1）
 
-STEP1 仕様書（`docs/spec.md` v0.4）にもとづく、Cloudflare D1（SQLite）の設計。
+STEP1 仕様書（`docs/spec.md` v0.5）にもとづく、Cloudflare D1（SQLite）の設計。
 
 | ファイル | 中身 |
 |---|---|
@@ -20,9 +20,9 @@ STEP1 仕様書（`docs/spec.md` v0.4）にもとづく、Cloudflare D1（SQLite
 
 | 区分 | 画面の表記 → DB の値 |
 |---|---|
-| 取次可否 | つなぐ → `connect`、つながない → `decline`、未設定 → `unset` |
+| 取次可否 | つなぐ → `connect`、つながない → `decline`、未設定 → 行を持たない（読み出すときに `unset` とする） |
 | 取次メモの用件 | 折り返し希望 → `callback`、連絡があったことをお伝え希望 → `notify`、伝言希望 → `message` |
-| 取次メモの状態 | 未対処 → `open`、対処済み → `done` |
+| 取次メモの状態 | 列を持たない。未対処 → `done_at` が NULL、対処済み → `done_at` がある |
 
 ### 1.2 日時
 - UTC で持つ。表示・入力・期間の絞り込みのときに、アプリで日本時間（Asia/Tokyo）に変換する
@@ -71,13 +71,13 @@ SQLite（D1）には日時の型がない。値を持つ型は NULL・INTEGER・
 - DB でも確かめるもの（安く書けるもの）
   - 文字数：`length()` は文字数（コードポイントの数）を数えるので、仕様（全角・半角を区別せず1文字）と同じになる
   - 必須（空文字でない）、電話番号が半角数字のみ・15桁以内、区分の値、日時の形
-  - 「折り返し希望なら電話番号は必須」「対処済みなら対処済みにした人・日時がある（未対処ならない）」
-  - 取次メモに紐づく担当者と会社の組み合わせ（複合外部キー）
+  - 「折り返し希望なら電話番号は必須」「対処済みにした人・日時は、両方あるか、両方ないか」
+  - 取次メモに紐づけるのは、担当者か会社のどちらか一方
 - アプリだけで確かめるもの
   - よみがなに使える文字（Q-M08。SQL で書くと読みにくく、変わったときに追いにくい）
   - 空白だけの入力を「空」とみなすこと（Q-M07）、1行の欄の前後の空白を削ること（Q-M11）、改行を LF にそろえること（Q-M06）。アプリで整えてから保存するので、DB の文字数の判定とずれない
   - 変えない値（担当者の所属する会社、取次メモの作成者・作成日時）：アプリの UPDATE でその列を書かない
-- D1 は外部キーの制約を確かめる（`PRAGMA foreign_keys` が有効）。行を物理削除しないので、`ON DELETE` は指定しない
+- D1 は外部キーの制約を確かめる（`PRAGMA foreign_keys` が有効）。物理削除するのは、ほかの表から参照されない取次可否の行だけ（「未設定」に戻したとき）なので、`ON DELETE` は指定しない
 
 ### 1.5 トランザクション
 D1 には対話的なトランザクション（`BEGIN`〜`COMMIT`）がない。複数の文をまとめて反映するときは `db.batch([...])` を使う（すべて成功するか、すべて取り消される）。
@@ -85,7 +85,7 @@ D1 には対話的なトランザクション（`BEGIN`〜`COMMIT`）がない�
 | 処理 | まとめる文 |
 |---|---|
 | 会社の削除 | 会社の論理削除 → 所属する担当者の論理削除（`docs/db/queries.md` 3.3。時刻が重なったら0行になり、やり直す） |
-| 取次可否の保存 | 宛先ごとの UPSERT（`docs/db/queries.md` 3.4） |
+| 取次可否の保存 | 宛先ごとの UPSERT。「未設定」に戻した宛先は DELETE（`docs/db/queries.md` 3.4） |
 | 取次メモ一覧 | 件数と1ページ分の取得（読み取りだけ。同じ時点の結果にするため） |
 
 ### 1.6 文字列の部分一致
@@ -158,7 +158,7 @@ erDiagram
   company_settings {
     INTEGER company_id PK,FK
     INTEGER recipient_id PK,FK
-    TEXT value "connect / decline / unset"
+    TEXT value "connect / decline"
     TEXT created_at "最初に保存した日時"
     INTEGER updated_by FK
     TEXT updated_at
@@ -166,7 +166,7 @@ erDiagram
   contact_settings {
     INTEGER contact_id PK,FK
     INTEGER recipient_id PK,FK
-    TEXT value "connect / decline / unset"
+    TEXT value "connect / decline"
     TEXT created_at "最初に保存した日時"
     INTEGER updated_by FK
     TEXT updated_at
@@ -178,14 +178,13 @@ erDiagram
     TEXT company_name "作成時の値"
     TEXT person_name "作成時の値"
     TEXT phone "作成時の値"
-    INTEGER company_id FK "NULL 可"
-    INTEGER contact_id FK "NULL 可"
+    INTEGER company_id FK "NULL 可。contact_id とどちらか一方"
+    INTEGER contact_id FK "NULL 可。company_id とどちらか一方"
     TEXT purpose "callback / notify / message"
     TEXT message
     TEXT note
-    TEXT status "open / done"
     INTEGER done_by FK "対処済みのときだけ"
-    TEXT done_at "対処済みのときだけ"
+    TEXT done_at "NULL＝未対処"
     INTEGER created_by FK "変えない"
     TEXT created_at "変えない"
     INTEGER updated_by FK
@@ -215,7 +214,9 @@ erDiagram
 | 論理削除 | モック：削除フラグ | 削除日時 `deleted_at`（仕様書 v0.4 で8.1 を変更） | いつ削除したかを残し、会社と一緒に削除された担当者を見分けるため |
 | 作成日時 | 仕様書 8.1：取次メモだけ | すべてのテーブルに `created_at`（2026-11-17 決定） | 調べものと復旧のときに追いやすくするため。画面には出さない。DB だけの項目として、仕様書には載せない（2026-11-17 決定） |
 | 会社の電話番号 | モック：なし（v0.2 の形） | `companies.phone`（任意） | 仕様書 v0.3 で追加された |
-| 取次可否を「未設定」に戻したとき | モック：値を `unset` にして行を残す | 同じ | 戻した人を更新者として残すため（F-08） |
+| 取次可否を「未設定」に戻したとき | モック：値を `unset` にして行を残す | 行を物理削除する（戻した人・日時は残らない。仕様書 F-08、Q-M35） | 共通テーブル定義の決定（4.3） |
+| 取次メモの状態 | 仕様書 8.1：状態と、対処済みにした人・日時 | 状態の列を持たず、対処済みにした日時の有無で判断する | 共通テーブル定義の決定（4.3） |
+| 取次メモの紐づけ | 仕様書 8.1：紐づく会社・担当者（任意） | 担当者か会社のどちらか一方だけを持つ（担当者の会社は `contacts.company_id` からたどる） | 共通テーブル定義の決定（4.3） |
 | 取次可否の保存で記録する宛先 | モック：保存時点の DB の値と違う宛先 | 画面を開いたときの値と違う宛先（`queries.md` 3.4） | 古い画面からの保存で、他の人の変更を巻き戻さないため |
 | 利用者の名前 | モック：上限なし | 255文字以内（長ければアプリで切り詰める） | 宛先の表示名（255文字以内）の初期値になるため |
 
@@ -227,7 +228,7 @@ erDiagram
 |---|---|---|---|
 | 仕様書 Q-12 | 会社の電話番号の使い方（検索対象にするか、同じ番号の会社を登録できるか など） | `companies.phone` を任意の列として持つ。一意にしない。検索の SQL には入れていない | 検索の対象にするなら `queries.md` 2.1 の条件に `instr(c.phone, ?)` を足す。一意にするなら部分 UNIQUE インデックス（`WHERE phone <> '' AND deleted_at IS NULL`）を足すマイグレーション |
 | Q-M24 | DB に直接登録した宛先の更新者・更新日時 | `recipients.updated_by`・`updated_at` を NULL にできるようにする（両方 NULL か、両方あるか） | 「システム」の利用者を作るなら NOT NULL にできる |
-| Q-M33 | 対処済みの切り替えで、取次メモの更新者・更新日時も記録するか。既に対処済みのときに上書きするか | 上書きしない形の UPDATE（`WHERE status = 'open'`）。更新者・更新日時は書かない（モックの仮の形） | 記録するなら UPDATE に `updated_by`・`updated_at` を足すだけ（列は変わらない） |
+| Q-M33 | 対処済みの切り替えで、取次メモの更新者・更新日時も記録するか。既に対処済みのときに上書きするか | 上書きしない形の UPDATE（`WHERE done_at IS NULL`）。更新者・更新日時は書かない（モックの仮の形） | 記録するなら UPDATE に `updated_by`・`updated_at` を足すだけ（列は変わらない） |
 | Q-M17 | 取次可否の「保存」で、値を変えていない宛先の更新者も更新するか | 利用者が画面で変えた宛先だけ記録する。画面を開いたときの値と比べる（モックは保存時点の DB の値と比べていたが、古い画面からの保存で他の人の変更を巻き戻すため変えた。`queries.md` 3.4） | 全部記録するなら、比べずにすべての宛先を UPSERT し、`WHERE` を外す |
 | 仕様書 Q-07・Q-08 | データ量・性能 | 仮に、社内の電話の記録として少量（会社は数千まで、取次メモは年に数万件まで）と想定。部分一致は削除されていない行を全件見る | 大きければ FTS5 を検討 |
 | 仕様書 Q-09 | バックアップ | 設計では何もしない。D1 の Time Travel（指定した時点に戻せる。戻せる期間はプランによる）が使える | 方針しだい |
@@ -237,6 +238,13 @@ erDiagram
 2. エンジニアが DB で復旧するときは、`deleted_at` を NULL に戻すだけにする（`updated_by`・`updated_at` は変えない）
 3. メールアドレスは大文字・小文字を区別せずに照合する（`COLLATE NOCASE`）
 4. 作成日時 `created_at` をすべてのテーブルに持つ（画面には出さない）
+
+### 4.3 共通テーブル定義の決定（3つの DB 設計のすり合わせ）
+1. 取次可否を「未設定」に戻したら、行を物理削除する（仕様書 v0.5 で F-08 に反映。Q-M35）
+2. 取次メモと相手の紐づけは、担当者 ID か会社 ID のどちらか一方にする
+3. 対処済みは、対処済みにした人・日時だけで持ち、日時の有無で判断する（状態の列は持たない）
+4. 削除者の列は持たない（更新者で分かる）。会社と一緒に削除した担当者は、会社と同じ削除日時で見分ける
+5. 宛先と利用者の持ち方は、この設計のままにする。空値の表し方と、共通の列の範囲は、各設計に任せる
 
 ## 5. マイグレーションとリモートの D1
 - `migrations/0002_create_step1_tables.sql` はローカルでだけ当てて確かめた（dev サーバーとは別の保存先：`wrangler d1 migrations apply DB --local --persist-to /tmp/dbcheck`）

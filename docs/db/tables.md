@@ -69,7 +69,6 @@
 
 インデックス
 - `contacts_active_company (company_id, id) WHERE deleted_at IS NULL`：会社の担当者一覧（S-06。登録順）、担当者数（S-05）、相手の検索（S-01）、会社の削除
-- `contacts_id_company UNIQUE (id, company_id)`：取次メモの複合外部キーの参照先
 
 ## company_settings（取次可否・会社単位）
 
@@ -77,13 +76,13 @@
 |---|---|---|---|---|---|
 | company_id | INTEGER | × | PK、FK → companies.id | | `10` |
 | recipient_id | INTEGER | × | PK、FK → recipients.id | | `1` |
-| value | TEXT | × | `connect` / `decline` / `unset` | 取次可否 | `decline`（つながない） |
-| created_at | TEXT | × | 既定：現在時刻 | 最初に保存した日時（更新では変えない） | `2026-11-20T03:00:00.000Z`（11/20 12:00） |
+| value | TEXT | × | `connect` / `decline` | 取次可否（「未設定」は行を持たない） | `decline`（つながない） |
+| created_at | TEXT | × | 既定：現在時刻 | 行を作った日時（更新では変えない。未設定に戻してから設定し直すと、新しい日時になる） | `2026-11-20T03:00:00.000Z`（11/20 12:00） |
 | updated_by | INTEGER | × | FK → users.id | | `2` |
 | updated_at | TEXT | × | | | `2026-11-21T05:00:00.000Z`（11/21 14:00） |
 
 - 会社×宛先で1行（主キー）。行がなければ「未設定」で、更新者・更新日時はない（Q-M19）
-- 一度保存したあとに「未設定」に戻したときは、行を消さずに `unset` にする（戻した人を更新者として残す）
+- 一度保存したあとに「未設定」に戻したときは、行を物理削除する。戻した人・日時は残らない（Q-M35）
 - 論理削除しない。会社・宛先が削除されても行は残し、表示するときに削除された宛先を除く
 
 ## contact_settings（取次可否・担当者単位）
@@ -99,7 +98,7 @@
 | updated_by | `2` |
 | updated_at | `2026-11-21T05:01:00.000Z` |
 
-- 優先ルール（担当者が `unset` 以外なら担当者、`unset` なら会社）はアプリ（`src/domain/`）で判定する。上の例では、宛先 `1` に対して会社は `decline`、担当者は `connect` なので、担当者の `connect`（つなぐ）を採用する。取る SQL は `docs/db/queries.md` 2.2
+- 優先ルール（担当者が「未設定」以外なら担当者、「未設定」なら会社）はアプリ（`src/domain/`）で判定する。上の例では、宛先 `1` に対して会社は `decline`、担当者は `connect` なので、担当者の `connect`（つなぐ）を採用する。取る SQL は `docs/db/queries.md` 2.2
 
 ## memos（取次メモ）
 
@@ -111,14 +110,13 @@
 | company_name | TEXT | × | 空不可、255文字以内 | 会社名（作成時の値） | `マイナビ` |
 | person_name | TEXT | × | 255文字以内、既定 `''` | 氏名（作成時の値） | `原田`／`''` |
 | phone | TEXT | × | 半角数字のみ、15桁以内、既定 `''` | 電話番号（作成時の値） | `09012345678`／`''` |
-| company_id | INTEGER | ○ | FK → companies.id | 紐づく会社（未登録の相手なら NULL） | `10`／未登録の相手なら `NULL` |
-| contact_id | INTEGER | ○ | (contact_id, company_id) → contacts(id, company_id) | 紐づく担当者（会社だけの行・未登録の相手なら NULL） | `20`／`NULL` |
+| company_id | INTEGER | ○ | FK → companies.id | 紐づく会社（会社だけの行から作成したときだけ） | `NULL`／会社だけの行なら `10` |
+| contact_id | INTEGER | ○ | FK → contacts.id | 紐づく担当者（会社だけの行・未登録の相手なら NULL）。会社は `contacts.company_id` からたどる | `20`／`NULL` |
 | purpose | TEXT | × | `callback` / `notify` / `message` | 用件 | `callback`（折り返し希望） |
 | message | TEXT | × | 1,000文字以内、既定 `''` | 伝言（改行は LF） | `明日の午前中に折り返しをお願いします`／`''` |
 | note | TEXT | × | 1,000文字以内、既定 `''` | メモ（改行は LF） | `急ぎではないとのこと`／`''` |
-| status | TEXT | × | `open` / `done`、既定 `open` | 状態 | `open`（未対処）／`done`（対処済み） |
 | done_by | INTEGER | ○ | FK → users.id | 対処済みにした人 | 未対処なら `NULL`／対処済みなら `1` |
-| done_at | TEXT | ○ | | 対処済みにした日時 | 未対処なら `NULL`／`2026-11-24T07:10:00.000Z` |
+| done_at | TEXT | ○ | | 対処済みにした日時。状態はこの列で判断する（NULL なら未対処、あれば対処済み） | 未対処なら `NULL`／`2026-11-24T07:10:00.000Z` |
 | created_by | INTEGER | × | FK → users.id | 作成者（変えない） | `3` |
 | created_at | TEXT | × | | 作成日時（変えない。既定値なし：作成時にアプリが入れる） | `2026-11-24T05:32:41.123Z` |
 | updated_by | INTEGER | × | FK → users.id | | `3` |
@@ -128,23 +126,22 @@
 - 受電日時は分単位（入力した値）なので秒以下が `00.000` になる。作成日時・更新日時などは保存した時刻なので、秒・ミリ秒まで入る
 
 表の CHECK
-- `contact_id IS NULL OR company_id IS NOT NULL`：担当者を紐づけるなら会社も紐づける
-- 複合外部キー `(contact_id, company_id) → contacts (id, company_id)`：紐づく担当者がその会社の担当者であること。どちらかが NULL なら確かめない
+- `contact_id IS NULL OR company_id IS NULL`：紐づけるのは担当者か会社のどちらか一方（両方は入れない。両方 NULL は未登録の相手）
 - `purpose <> 'callback' OR phone <> ''`：折り返し希望なら電話番号は必須
-- `status = 'open'` なら `done_by`・`done_at` が NULL、`status = 'done'` なら両方ある（未対処に戻したら消す。F-05）
+- `(done_by IS NULL) = (done_at IS NULL)`：対処済みにした人・日時は、両方あるか、両方ないか（未対処に戻したら両方消す。F-05）
 
 紐づけの組み合わせの例
 
 | 作成のしかた（F-02） | company_id | contact_id |
 |---|---|---|
-| S-01 で担当者の行を選んで作成 | `10` | `20` |
+| S-01 で担当者の行を選んで作成 | `NULL` | `20` |
 | S-01 で会社だけの行（担当者0人の会社）を選んで作成 | `10` | `NULL` |
 | 未登録の相手（S-01 で0件のとき・一覧から作成） | `NULL` | `NULL` |
 
 インデックス
 - `memos_active_received (received_at DESC, created_at DESC, id DESC) WHERE deleted_at IS NULL`：取次メモ一覧（S-02）の並び（受電日時の新しい順。同じなら作成日時・ID の新しい順。Q-M32 のモックの形）
 - `memos_active_recipient_received (recipient_id, received_at DESC, created_at DESC, id DESC) WHERE deleted_at IS NULL`：宛先・「自分宛て」で絞り込んだとき
-- 状態（2値）だけのインデックスは作らない。キーワードの部分一致はインデックスを使えない（README 1.6）
+- 状態（`done_at` の有無）だけのインデックスは作らない。キーワードの部分一致はインデックスを使えない（README 1.6）
 - `company_id`・`contact_id` にはインデックスを作らない。これで取る画面がなく（Q-M34：詳細に紐づけを出さない）、親の行を物理削除しないため
 
 - 一覧（S-02）の中身は実装の判断に任せる（仕様書 F-03 備考）。並び順を変えるなら、インデックスもあわせて直す
