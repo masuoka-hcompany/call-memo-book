@@ -12,6 +12,7 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "migrations:check": "node scripts/check-migrations.ts",
     "db:seed:local": "wrangler d1 execute DB --local --file=./seed/seed.sql",
+    "db:seed:common:local": "node scripts/seed-common.ts",
     "deploy": "node scripts/deploy.ts",
     "destroy": "node scripts/destroy.ts",
     "check": "npm run lint && npm run types:check && npm run migrations:check && npm run typecheck && npm test",
