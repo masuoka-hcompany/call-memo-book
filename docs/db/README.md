@@ -1,6 +1,6 @@
 # DB 設計（STEP1）
 
-STEP1 仕様書（`docs/spec.md` v0.5）にもとづく、Cloudflare D1（SQLite）の設計。
+STEP1 仕様書（`docs/spec.md` v0.6）にもとづく、Cloudflare D1（SQLite）の設計。
 
 | ファイル | 中身 |
 |---|---|
@@ -136,7 +136,7 @@ erDiagram
     INTEGER id PK
     TEXT name "空可"
     TEXT kana
-    TEXT phone "空可（Q-12）"
+    TEXT phone "空可"
     TEXT memo
     TEXT created_at
     INTEGER updated_by FK
@@ -226,7 +226,6 @@ erDiagram
 ### 4.1 未決（決まったら直す）
 | ID | 内容 | この設計での形 | 決まったときに変わるもの |
 |---|---|---|---|
-| 仕様書 Q-12 | 会社の電話番号の使い方（検索対象にするか、同じ番号の会社を登録できるか など） | `companies.phone` を任意の列として持つ。一意にしない。検索の SQL には入れていない | 検索の対象にするなら `queries.md` 2.1 の条件に `instr(c.phone, ?)` を足す。一意にするなら部分 UNIQUE インデックス（`WHERE phone <> '' AND deleted_at IS NULL`）を足すマイグレーション |
 | Q-M24 | DB に直接登録した宛先の更新者・更新日時 | `recipients.updated_by`・`updated_at` を NULL にできるようにする（両方 NULL か、両方あるか） | 「システム」の利用者を作るなら NOT NULL にできる |
 | Q-M33 | 対処済みの切り替えで、取次メモの更新者・更新日時も記録するか。既に対処済みのときに上書きするか | 上書きしない形の UPDATE（`WHERE done_at IS NULL`）。更新者・更新日時は書かない（モックの仮の形） | 記録するなら UPDATE に `updated_by`・`updated_at` を足すだけ（列は変わらない） |
 | Q-M17 | 取次可否の「保存」で、値を変えていない宛先の更新者も更新するか | 利用者が画面で変えた宛先だけ記録する。画面を開いたときの値と比べる（モックは保存時点の DB の値と比べていたが、古い画面からの保存で他の人の変更を巻き戻すため変えた。`queries.md` 3.4） | 全部記録するなら、比べずに「つなぐ」「つながない」の宛先をすべて UPSERT し（`WHERE` を外す）、「未設定」の宛先は DELETE する。「未設定」の宛先は行がないので、更新者は記録できない |

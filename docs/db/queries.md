@@ -39,23 +39,24 @@ SELECT id FROM recipients WHERE email = ?1;  -- ?1：ログイン中の利用者
 ## 2. 読み取り
 
 ### 2.1 相手の検索（S-01・F-01）
-会社名・会社名のよみがな・担当者名・担当者名のよみがな・電話番号に部分一致する相手。担当者ごとに1行で、担当者がいない会社は会社だけの行（`contact_id` が NULL）。
+会社名・会社名のよみがな・担当者名・担当者名のよみがな・電話番号（担当者と会社）に部分一致する相手。担当者ごとに1行で、担当者がいない会社は会社だけの行（`contact_id` が NULL）。
 会社が一致した場合はその会社の担当者全員が出る。担当者だけが一致した場合はその担当者だけが出る。
 
 ```sql
 SELECT c.id AS company_id, c.name AS company_name, c.kana AS company_kana,
-       p.id AS contact_id, p.name AS contact_name, p.kana AS contact_kana, p.phone
+       p.id AS contact_id, p.name AS contact_name, p.kana AS contact_kana,
+       CASE WHEN p.id IS NULL THEN c.phone ELSE p.phone END AS phone  -- 会社だけの行は会社の電話番号
 FROM companies c
 LEFT JOIN contacts p ON p.company_id = c.id AND p.deleted_at IS NULL
 WHERE c.deleted_at IS NULL
-  AND (instr(c.name, ?1) > 0 OR instr(c.kana, ?1) > 0
+  AND (instr(c.name, ?1) > 0 OR instr(c.kana, ?1) > 0 OR instr(c.phone, ?1) > 0
        OR instr(p.name, ?1) > 0 OR instr(p.kana, ?1) > 0 OR instr(p.phone, ?1) > 0)
 ORDER BY c.kana, c.id, p.id;  -- 並び順は指定なし（F-01）。モックと同じ並びにしている
 ```
 
 - 検索欄が空（空白だけを含む。Q-M26）のときは、SQL を流さない
 - 担当者が0人の会社は `p` がすべて NULL になり、`instr(NULL, ?)` は NULL（偽）なので、会社が一致したときだけ出る
-- 会社の電話番号を検索の対象にするか（仕様書 Q-12）が決まったら、`OR instr(c.phone, ?1) > 0` を足す
+- 会社の電話番号に一致した会社も、会社名に一致したときと同じく、担当者全員が出る（仕様書 Q-12）
 
 ### 2.2 宛先ごとの取次可否（S-01 で相手を選んだあと）
 削除されていない宛先ごとに、会社と担当者の取次可否を並べて取る。行がなければ「未設定」。
@@ -124,10 +125,10 @@ FROM contacts p JOIN companies c ON c.id = p.company_id
 WHERE p.id = ?1 AND p.deleted_at IS NULL AND c.deleted_at IS NULL;
 
 -- 相手を選んで開いたとき（会社だけの行。担当者0人の会社）
-SELECT id AS company_id, name AS company_name, kana AS company_kana
+SELECT id AS company_id, name AS company_name, kana AS company_kana, phone
 FROM companies
 WHERE id = ?1 AND deleted_at IS NULL;
--- 会社だけの行のとき、氏名・電話番号は空で開く。会社の電話番号を自動で入れるかは未決（仕様書 Q-12）
+-- 会社だけの行のとき、電話番号には会社の電話番号を入れ、氏名は空で開く（仕様書 Q-12）
 
 -- 宛先のプルダウン（削除された宛先は出さない）
 SELECT id, display_name FROM recipients WHERE deleted_at IS NULL ORDER BY id;
@@ -141,7 +142,7 @@ SELECT c.id, c.name, c.kana,
 FROM companies c
 WHERE c.deleted_at IS NULL
   /* 検索欄に入力があるとき */ AND (instr(c.name, ?1) > 0 OR instr(c.kana, ?1) > 0)
-ORDER BY c.kana, c.id;  -- よみがな順。同じなら登録順（仮。Q-M14）
+ORDER BY c.kana, c.id;  -- よみがな順。同じなら登録順（Q-M14）
 ```
 
 ### 2.7 会社詳細（S-06）・担当者詳細（S-08）

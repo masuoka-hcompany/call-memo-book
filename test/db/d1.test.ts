@@ -149,7 +149,7 @@ describe("実行計画：一覧が部分インデックスを使い、並べ替�
       `SELECT c.id, p.id FROM companies c
        LEFT JOIN contacts p ON p.company_id = c.id AND p.deleted_at IS NULL
        WHERE c.deleted_at IS NULL
-         AND (instr(c.name, ?1) > 0 OR instr(c.kana, ?1) > 0
+         AND (instr(c.name, ?1) > 0 OR instr(c.kana, ?1) > 0 OR instr(c.phone, ?1) > 0
               OR instr(p.name, ?1) > 0 OR instr(p.kana, ?1) > 0 OR instr(p.phone, ?1) > 0)
        ORDER BY c.kana, c.id, p.id`,
       "原田",
