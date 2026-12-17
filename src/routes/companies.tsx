@@ -13,6 +13,7 @@ import { renderPage, setFlash } from "./page.tsx";
 
 export const companies = new Hono<AppEnv>();
 
+const LIST_PAGE = { title: "会社一覧", nav: "companies" } as const;
 const FORM_PAGE = { title: "会社登録・編集", nav: "companies" } as const;
 const DETAIL_PAGE = { title: "会社詳細", nav: "companies" } as const;
 const EMPTY_INPUT: CompanyInput = { name: "", kana: "", phone: "", memo: "" };
@@ -28,7 +29,7 @@ companies.get("/companies", async (c) => {
   const keyword = c.req.query("q") ?? "";
   // 空白だけなら空とみなす。それ以外は入力どおりに比べる（AGENTS.md「検索の部分一致」）
   const rows = await listCompanies(c.env.DB, isEmpty(keyword) ? "" : keyword);
-  return renderPage(c, { title: "会社一覧", nav: "companies" }, <CompanyListPage keyword={keyword} companies={rows} />);
+  return renderPage(c, LIST_PAGE, <CompanyListPage keyword={keyword} companies={rows} />);
 });
 
 // GET /companies/new：会社登録（すべて空欄）。/companies/:id より先に登録する

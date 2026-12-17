@@ -7,8 +7,7 @@ export function isEmpty(value: string): boolean {
 
 // 先頭から max 文字（全角・半角を区別せず 1 文字。コードポイント数で数える）までにする。サロゲートペアの途中では切らない
 export function truncateChars(value: string, max: number): string {
-  const chars = [...value];
-  return chars.length <= max ? value : chars.slice(0, max).join("");
+  return countChars(value) <= max ? value : [...value].slice(0, max).join("");
 }
 
 // 会社・担当者の表示名：名前が空なら、代わりによみがなを表示する（仕様書 F-06・F-07）
