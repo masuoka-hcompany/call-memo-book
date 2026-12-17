@@ -8,8 +8,9 @@
   "remoteEnv": {
     "GH_TOKEN": "${localEnv:GH_TOKEN}"
   },
-  // 依存パッケージを揃え、ローカル D1 にマイグレーションを適用しておく
-  "postCreateCommand": "node scripts/ensure-deps.ts && npm run db:migrate:local",
+  // 依存パッケージを揃え、Playwright MCP が使う Chromium を入れ、ローカル D1 にマイグレーションを適用しておく
+  // Chromium の版は、node_modules の Playwright に合わせて決まる（OS のライブラリは Dockerfile で入れる）
+  "postCreateCommand": "node scripts/ensure-deps.ts && npx --no-install playwright install chromium && npm run db:migrate:local",
   "forwardPorts": [8787],
   "portsAttributes": {
     "8787": { "label": "wrangler dev", "onAutoForward": "notify" }

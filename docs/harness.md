@@ -21,6 +21,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | マイグレーション | 適用は `wrangler d1 migrations apply` のまま。書き換えと番号の重なりを CI で見つける | 決まりは `docs/migrations.md`。リモートに当てたものは書き換えない。どこまで当てたかは `migrations/APPLIED`（いまは `0001`）。`0002` は、当てる前に DB アクセスの試作でスキーマを固める |
 | フロントのビルド | Tailwind ＋ daisyUI だけを CLI でビルドする（`npm run css:build`。wrangler の `build` から呼ぶので、開発サーバーでもデプロイでも先に動く）。JS はバンドルしない。クライアントの動きは Alpine.js（予定） | `@tailwindcss/browser`（ブラウザ上で CSS を作る方式）は本番向けではない。hono/jsx/dom はクライアント用のバンドルが要るので使わない |
 | E2E | Playwright で主要な流れを数本。htmx・Alpine を使う最初の画面のあとに入れる（予定） | いまのテストは HTML の文字列までしか見られない。認証は、すでにあるローカル用の分岐（`ENVIRONMENT=local` かつ localhost）を使う |
+| 画面の確認（Playwright MCP） | E2E とは別のもの。開発用コンテナの Claude Code が開発サーバー（`localhost`）の画面を開いて操作し、受け入れ条件を確かめる。テストとしては残さず、CI でも動かさない。`@playwright/mcp` の版は `package.json` で固定し、Chromium はその Playwright に合う版をコンテナを作るときに入れる | ブラウザで押してみないと確かめられない受け入れ条件を、作者の手作業にしないため（#47）。E2E と Playwright の版をそろえるかは、E2E を入れるときに決める（`@playwright/mcp` 0.0.87 は Playwright の alpha 版に依存している）。Edge での確認は手作業のまま |
 | 開発の運用 | イシューから始める（`docs/operation-rules.md`）。手順は `.claude/commands/` のコマンド、テンプレートは `.github/` | 2026-12-07 に土台を入れた。GitHub Actions による自動化（PR #14）と、手元のフック（人間だけが行う gh の操作を止める）を足した |
 | 並行開発（worktree） | `scripts/worktree-new.sh` で `.claude/worktrees/` に作る。開発用コンテナの中だけで作る・使う・消す | `claude -w` はブランチ名を指定できず、`feat/<親>-<サブ>` の決まりを守れない。git は worktree の場所を絶対パスで記録するので、ホストとコンテナで混ぜると壊れる（コンテナの git 2.39 には相対パスで記録する設定がない）。依存パッケージは worktree ごとに `npm ci`、`.worktreeinclude` は `.dev.vars` だけ（`.env` はコンテナの環境変数として読み込み済み） |
 | モック | 捨てる。Worker 名は変えず、本実装のデプロイでモックを上書きする | モック（`mock/step1`）の共通のルール・domain・テストは、必要なものだけ本実装に移す |
@@ -36,6 +37,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | メインの作業ディレクトリの検査に worktree を含めないこと | `.gitignore`（Biome が読む）、`biome.json`、`vitest.config.ts` の exclude、`.vscode/settings.json`（検索と監視）。型チェックは tsconfig の include の外 | 同左 |
 | 承認の無効化・人間のみのラベル・サブイシューの後片付け | GitHub Actions（`GITHUB_TOKEN` だけ。権限はワークフローごとに最小。本文は信頼できない入力として TypeScript で読み、シェルに埋め込まない）。判定の処理は単体テストで確かめる | `.github/workflows/`、`scripts/automation/`、`test/scripts/automation/` |
 | 人間だけが行う gh の操作をしない（人間のみのラベル、「/claude」・「vN 承認」のコメント、マージ、ドラフトを外す） | Claude Code の実行前のフック（コマンドを調べて止める。判定は単体テストで確かめる）と、gh の deny。歯止めであって、守りの境界ではない（`curl` で API を直接呼ぶ書き方などは見ない） | `.claude/settings.json`、`scripts/guard-gh.ts`、`scripts/gh-guard-rules.ts`、`test/scripts/gh-guard-rules.test.ts` |
+| Playwright MCP で、`localhost` 以外を開く・コードを実行する・ファイルを渡す操作を、確認なしでしない | Claude Code の実行前のフック（操作の名前と URL・ファイル名を見て、許可・確認・拒否を決める。判定は単体テストで確かめる）と、MCP の deny・ask。挙げていない操作では人に確認を出す。歯止めであって、守りの境界ではない（リンクのクリックやリダイレクトで外部に移る場合は止められない）。Chromium のサンドボックスは、コンテナで必要な機能が許可されていないので無効にしている | `.claude/settings.json`、`.mcp.json`、`scripts/guard-playwright.ts`、`scripts/playwright-guard-rules.ts`、`test/scripts/playwright-guard-rules.test.ts` |
 | 行の型（`src/repo/schema.ts`）が DB と合っていること | 列の名前・順番・型・NULL を許すか・区分の値を、マイグレーションを当てた DB と突き合わせるテスト | `test/db/schema.test.ts` |
 | DB の制約が、決まりに合わない値を弾くこと | 制約ごとのテスト（日時の形、文字数、電話番号、取次メモの決まり、外部キー） | `test/db/constraints.test.ts` |
 | 設計が前提にしている D1 の動き | `batch` の取り消し、取次可否の UPSERT と「未設定」に戻す DELETE、一覧の実行計画（部分インデックスを使い、並べ替えをしない） | `test/db/d1.test.ts` |
@@ -61,6 +63,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | ⑦ 手元の守り | PreToolUse フック（人間のみのラベル、「/claude」のコメント）、gh の権限、`.claude/loop.md`、`/goal` の例（`docs/goal.md`） | PR #17 |
 | ⑦′ `claude` コマンド | Dev Container に Claude Code の CLI を入れる（拡張機能と同じ版に固定、自動更新しない。ログインは拡張機能と共有） | PR #18 |
 | ⑧ 文章の推敲 | yomiyasu（`.claude/skills/yomiyasu`、`skills-lock.json`）を Claude Code 用に入れ、イシュー・PR・`docs/` の文章を推敲させる（`CLAUDE.md`）。チェックのスクリプト用に、Dev Container に python3 を入れる | この PR |
+| ⑨ 画面の確認（Playwright MCP） | 開発用コンテナで Playwright MCP を使えるようにする（`.mcp.json`、Chromium とそのライブラリ、操作ごとの許可・確認・拒否のフック、`CLAUDE.md` の使い方） | PR #49 |
 
 ④ のあと、人間が `0002` をリモートに当てる。そのあとは画面の実装と一緒に進める：CSS のビルド → htmx・Alpine と最初の画面 → E2E → `src/domain/` のカバレッジ、依存の更新（Dependabot）。
 

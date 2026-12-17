@@ -32,9 +32,16 @@
       "Bash(*gh secret*)",
       "Bash(*gh variable*)",
       "Bash(*gh repo delete*)",
-      "Bash(*gh issue delete*)"
+      "Bash(*gh issue delete*)",
+      "mcp__playwright__browser_run_code_unsafe"
+    ],
+    "ask": [
+      "mcp__playwright__browser_evaluate",
+      "mcp__playwright__browser_file_upload",
+      "mcp__playwright__browser_drop"
     ]
   },
+  "enabledMcpjsonServers": ["playwright"],
   "hooks": {
     "PreToolUse": [
       {
@@ -43,6 +50,15 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-gh.ts\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__playwright__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-playwright.ts\""
           }
         ]
       }
