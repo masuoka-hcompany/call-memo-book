@@ -35,7 +35,7 @@ AI エージェント（Claude Code、GitHub Copilot など）と人間の、共
 - **デプロイと、リモートの操作をしない。** 人間に指示されたときだけ、人間が実行する。対象：`npm run deploy`、`npm run setup`、`npm run destroy`、`wrangler deploy`、`wrangler ... --remote`、`wrangler secret`
 - **Cloudflare Access の認証（`src/middleware/access.ts`）を外さない・迂回しない。** 検証を飛ばすのは、すでにある「`ENVIRONMENT=local` かつ localhost へのリクエスト」のときだけ。飛ばす条件を増やさない
 - **`.env`・`.dev.vars` を読まない・コミットしない。** Cloudflare のトークンが入っている。必要なキーは `.env.example`・`.dev.vars.example` を見る
-- **`docs/spec.md` を編集しない**（更新するのは人間）。食い違いや、仕様書に書かれていないことに気づいたら `docs/questions.md` に書く
+- **`docs/spec.md` に、人間が決めていないことを書かない。** 食い違いや、仕様書に書かれていないことに気づいたら、まず `docs/questions.md` に書いて人間に聞く。人間が決めたことは、仕様書に反映してよい。反映するときは、13章の変更履歴に版を足し、関係する資料（`docs/screens/`、`docs/questions.md` など）も合わせて直す
 - **仕様書に書かれていないことを、推測で決めない。** 対象は、動き・文言・表示する項目・データのルール・遷移。レイアウトや余白など、見た目だけの選択は決めてよい（`docs/design.md` に従う）
 - **仕様書 2.2「やらないこと」と、仕様書にない画面・機能を作らない**（Slack 通知、権限分け、削除したデータの復旧画面、利用者の編集・削除、担当者の別会社への移動 など）
 - **リモートに当てたマイグレーションを書き換えない。** 直すときは新しいマイグレーションを足す（下の「DB」）
