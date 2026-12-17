@@ -41,9 +41,7 @@
       "mcp__playwright__browser_drop"
     ]
   },
-  "enabledMcpjsonServers": [
-    "playwright"
-  ],
+  "enabledMcpjsonServers": ["playwright"],
   "hooks": {
     "PreToolUse": [
       {

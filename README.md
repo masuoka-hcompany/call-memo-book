@@ -93,6 +93,28 @@ docker compose exec app npm run deploy
 
 > Dev Containers と `docker compose up` は同じコンテナ・ボリュームを使う。上の手順 4 のように、`docker compose up -d` で起動したコンテナに VS Code からつなぐのはよい。コンテナの中で、もう 1 つ `npm run dev` を起動しないこと（ポート 8787 が競合する）。
 
+### Playwright MCP を使うための作り直し
+
+開発用コンテナでは、Claude Code が Playwright MCP で開発サーバーの画面を開いて操作できる（使い方は `CLAUDE.md`「Playwright MCP」）。ブラウザ（Chromium）とそのライブラリは、コンテナを作るときに入る。次の 2 つのときは、開発用コンテナを作り直す。
+
+- Playwright MCP を足した変更（PR #49）を初めて取り込んだとき
+- Playwright MCP の版（`package.json` の `@playwright/mcp`）を上げた変更を取り込んだとき
+
+手順：
+
+1. VS Code でコンテナにつないでいたら、コマンドパレットの **Remote: Close Remote Connection** で閉じる
+2. ホストで、イメージを作り直してからコンテナを作り直す
+
+   ```sh
+   docker compose build
+   docker compose up -d --force-recreate
+   ```
+
+3. `code .` で VS Code を開き、**Dev Containers: Reopen in Container** を実行する。依存パッケージの更新と Chromium のインストールが自動で行われる（終わるまで数分かかる）
+4. コンテナの中で Claude Code を起動し、`/mcp` で `playwright` が接続済みになっていることを確かめる
+
+ボリューム（ローカルの D1、Claude Code のログイン情報など）はそのまま残る。`docker compose down -v` は使わない。
+
 ## 3. よく使うコマンド
 
 コンテナ内で実行する（`docker compose` 運用なら先頭に `docker compose exec app` を付ける）。
@@ -122,7 +144,8 @@ docker compose exec app npm run deploy
 ```text
 .
 ├── AGENTS.md                AI エージェントと人間の共通のルール（CLAUDE.md はこれを読み込む）
-├── .claude/settings.json    Claude Code の設定（拒否するコマンド、編集後の整形）
+├── .claude/settings.json    Claude Code の設定（拒否するコマンド、編集後の整形、Playwright MCP の承認と判定のフック）
+├── .mcp.json                Claude Code が使う MCP サーバー（Playwright MCP）
 ├── .devcontainer/           VS Code Dev Containers の設定（compose.yaml を使う）
 ├── .github/workflows/       CI（PR 時の型チェック・テスト）とデプロイ（main への push 時）。勉強会では使わない
 ├── docs/

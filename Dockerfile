@@ -20,6 +20,15 @@ ARG CLAUDE_CODE_VERSION=2.1.337
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
   && npm cache clean --force
 
+# Playwright MCP のブラウザ（Chromium）が使う OS のライブラリとフォント（apt で入れるので root で行う）
+# 版は Dockerfile に書かず、package-lock.json の playwright-core の版を使う（@playwright/mcp が使う Playwright とずらさない）
+# ブラウザ本体は node ユーザーで入れる（.devcontainer/devcontainer.json の postCreateCommand）
+COPY package-lock.json /tmp/playwright-deps/package-lock.json
+RUN version="$(node -p 'require("/tmp/playwright-deps/package-lock.json").packages["node_modules/playwright-core"].version')" \
+  && apt-get update \
+  && npx -y "playwright-core@${version}" install-deps chromium \
+  && rm -rf /var/lib/apt/lists/* /tmp/playwright-deps /root/.npm
+
 ENV WRANGLER_SEND_METRICS=false \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     DISABLE_AUTOUPDATER=1
