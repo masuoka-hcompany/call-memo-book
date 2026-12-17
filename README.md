@@ -135,10 +135,13 @@ docker compose exec app npm run deploy
 ├── seed/                    ローカル D1 用のダミーデータ（common/ は勉強会の共通 CSV）
 ├── src/
 │   ├── index.tsx            エントリポイント（ミドルウェアとルートの登録）
+│   ├── domain/              入力チェック・取次可否の優先ルールなど（DB に触らない）
 │   ├── middleware/access.ts Cloudflare Access の JWT 検証
-│   ├── routes/items.tsx     CRUD サンプル（一覧・登録・削除）
+│   ├── middleware/current-user.ts ログイン中の利用者（初回ログインなら登録する）
+│   ├── repo/                データアクセス（D1。SQL はここにだけ書く）
+│   ├── routes/              画面ごとのルート（page.tsx は画面を返す共通処理）
 │   ├── styles/app.css       CSS の入力ファイル（Tailwind ＋ daisyUI）
-│   ├── views/AppLayout.tsx  全画面で共通のレイアウト（Layout.tsx は items サンプル用）
+│   ├── views/AppLayout.tsx  全画面で共通のレイアウト
 │   └── types.ts             Hono の型（Bindings / Variables）
 ├── test/                    テスト（@cloudflare/vitest-plugin）
 ├── compose.yaml / Dockerfile ローカル開発用コンテナ
