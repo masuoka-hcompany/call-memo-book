@@ -1,7 +1,8 @@
 // 入力チェック（仕様書 6章「入力の共通の決まり」）。サーバー側で行う。DB に触らない。
 //
 // 1 つの欄に当てはまるエラーは、形式、文字数の順にすべて返す（Q-M09）。ただし、
-// - 空（空白だけを含む）のときは、必須のエラーだけ
+// - 空（空白だけを含む）のときは、必須のエラーだけ。任意の欄なら、文字数のエラーだけ
+//   （伝言・メモは空白を削らずに保存するので、空白だけでも上限を確かめる。Q-M43）
 // - 電話番号に半角数字以外が含まれるときは、「電話番号は半角数字のみで入力してください」だけ
 
 import { countChars, isEmpty } from "./text.ts";
@@ -47,7 +48,8 @@ export type TextRule = {
 // 文字の欄を確かめる。前後の空白を削るかどうかは呼ぶ側で決める。エラーがなければ空の配列
 export function validateText(value: string, rule: TextRule): string[] {
   if (isEmpty(value)) {
-    return rule.required ? [requiredMessage(rule.label)] : [];
+    if (rule.required) return [requiredMessage(rule.label)];
+    return countChars(value) > rule.max ? [maxLengthMessage(rule.label, rule.max)] : [];
   }
   const errors: string[] = [];
   if (rule.kana && !KANA_PATTERN.test(value)) errors.push(kanaMessage(rule.label));

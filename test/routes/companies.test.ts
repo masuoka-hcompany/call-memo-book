@@ -376,6 +376,14 @@ describe("AC-80: 会社のメモが上限を超えると保存できない", () 
     expect(details(await detail.text()).メモ).toBe("あ".repeat(1000));
   });
 
+  it("境界値: 空白だけでも、1,001 文字ならエラーで保存しない（Q-M43）。1,000 文字は入力どおりに保存する", async () => {
+    expect(fieldErrors(await expectRejected({ kana: "まいなび", memo: " ".repeat(1001) }), "memo")).toEqual([
+      "メモは1,000文字以内で入力してください",
+    ]);
+    const { detail } = await saveAndFollow({ kana: "まいなび", memo: " ".repeat(1000) });
+    expect(details(await detail.text()).メモ).toBe(" ".repeat(1000));
+  });
+
   it("境界値: ブラウザが CRLF で送る改行を含む 1,000 文字も保存でき、改行が表示に残る", async () => {
     const { detail } = await saveAndFollow({ kana: "まいなび", memo: `${"あ".repeat(499)}\r\n${"い".repeat(500)}` });
     const html = await detail.text();

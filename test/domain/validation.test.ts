@@ -31,6 +31,12 @@ describe("validateText", () => {
     expect(validateText("", { label: "会社名", max: 255 })).toEqual([]);
   });
 
+  it("任意の欄が空白だけでも、文字数の上限は確かめる（1,000／1,001 文字。Q-M43）", () => {
+    const rule = { label: "メモ", max: 1000 };
+    expect(validateText(" ".repeat(1000), rule)).toEqual([]);
+    expect(validateText(" \n".repeat(500).concat(" "), rule)).toEqual(["メモは1,000文字以内で入力してください"]);
+  });
+
   it.each([
     ["ひらがな", "まいなび"],
     ["長音", "えーびーしー"],
