@@ -5,12 +5,7 @@ export function isEmpty(value: string): boolean {
   return value.trim() === "";
 }
 
-// 文字数：全角・半角を区別せず 1 文字（コードポイント数で数える）
-export function countChars(value: string): number {
-  return [...value].length;
-}
-
-// 先頭から max 文字（コードポイント数）までにする。サロゲートペアの途中では切らない
+// 先頭から max 文字（全角・半角を区別せず 1 文字。コードポイント数で数える）までにする。サロゲートペアの途中では切らない
 export function truncateChars(value: string, max: number): string {
   const chars = [...value];
   return chars.length <= max ? value : chars.slice(0, max).join("");

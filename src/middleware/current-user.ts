@@ -7,13 +7,10 @@
 
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
-import { isEmpty, truncateChars } from "../domain/text.ts";
+import { userNameFrom } from "../domain/user.ts";
 import { findOrCreateUser, findUserByEmail } from "../repo/users.ts";
 import type { AppEnv } from "../types.ts";
 import { ACCESS_JWT_HEADER, normalizeTeamDomain } from "./access.ts";
-
-// users.name の上限（DB の CHECK と同じ）
-export const USER_NAME_MAX_LENGTH = 255;
 
 // get-identity の時間切れ（ミリ秒）
 const IDENTITY_TIMEOUT_MS = 3000;
@@ -27,7 +24,7 @@ export type CurrentUserOptions = {
 };
 
 // https://<チームドメイン>/cdn-cgi/access/get-identity に、検証済みの JWT を Cookie で送る
-export const fetchIdentityName: FetchDisplayName = async (teamDomain, token) => {
+const fetchIdentityName: FetchDisplayName = async (teamDomain, token) => {
   const res = await fetch(`https://${teamDomain}/cdn-cgi/access/get-identity`, {
     headers: { Cookie: `CF_Authorization=${token}` },
     signal: AbortSignal.timeout(IDENTITY_TIMEOUT_MS),
@@ -37,12 +34,6 @@ export const fetchIdentityName: FetchDisplayName = async (teamDomain, token) => 
   if (typeof identity !== "object" || identity === null || !("name" in identity)) return null;
   return typeof identity.name === "string" ? identity.name : null;
 };
-
-// 登録する名前：表示名の前後の空白を削り、空ならメールアドレスにする。255 文字を超える分は切り詰める
-export function userNameFrom(displayName: string | null, email: string): string {
-  const name = displayName === null || isEmpty(displayName) ? email : displayName.trim();
-  return truncateChars(name, USER_NAME_MAX_LENGTH);
-}
 
 async function displayNameOf(c: Context<AppEnv>, fetchDisplayName: FetchDisplayName): Promise<string | null> {
   if (c.env.ENVIRONMENT === "local") return null;

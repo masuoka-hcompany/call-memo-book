@@ -17,7 +17,7 @@ type PageProps = {
 
 export function renderPage(c: Context<AppEnv>, { title, nav, flash }: PageProps, children?: Child) {
   return c.html(
-    <AppLayout title={title} nav={nav} userName={c.var.currentUser.name} flash={flash ?? null}>
+    <AppLayout title={title} nav={nav} userName={c.var.currentUser.name} flash={flash}>
       {children}
     </AppLayout>,
   );

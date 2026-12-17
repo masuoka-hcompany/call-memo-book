@@ -25,7 +25,8 @@ app.route("/", styleguide);
 
 // ここから下の画面は、ログイン中の利用者（c.var.currentUser）を使う。初回ログインなら利用者として登録する（F-10）
 app.use(currentUser());
-app.route("/", placeholders);
 app.route("/", companies);
+// 見出しだけの画面は、本物の画面より後に登録する
+app.route("/", placeholders);
 
 export default app;

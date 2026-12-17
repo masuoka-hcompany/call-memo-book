@@ -6,7 +6,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, type JWTVerifyGetKey, Si
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import app from "../src/index.tsx";
 import { ACCESS_JWT_HEADER, accessAuth } from "../src/middleware/access.ts";
-import { currentUser, type FetchDisplayName, userNameFrom } from "../src/middleware/current-user.ts";
+import { currentUser, type FetchDisplayName } from "../src/middleware/current-user.ts";
 import { findUserByEmail } from "../src/repo/users.ts";
 import { placeholders } from "../src/routes/placeholders.tsx";
 import type { AppEnv } from "../src/types.ts";
@@ -152,11 +152,5 @@ describe("AC-32: Access の認証を通っていないリクエストには、�
     const res = await open(async () => "菊地", await sign(email, other));
     expect(res.status).toBe(403);
     expect(await findUserByEmail(db, email)).toBeNull();
-  });
-});
-
-describe("userNameFrom", () => {
-  it("表示名の前後の空白を削る", () => {
-    expect(userNameFrom(" 菊地 ", "a@example.com")).toBe("菊地");
   });
 });

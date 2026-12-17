@@ -5,7 +5,7 @@ import type { CompanyListItem } from "../repo/companies.ts";
 import { LABELS } from "./labels.ts";
 
 // 0件のとき（仕様書 7.3・F-06）
-export const NO_COMPANIES_MESSAGE = "該当する会社が見つかりません";
+const NO_COMPANIES_MESSAGE = "該当する会社が見つかりません";
 
 type Props = {
   // 検索欄に残す語（入力どおり）

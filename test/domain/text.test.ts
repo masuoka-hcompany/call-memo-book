@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countChars, displayName, isEmpty, truncateChars } from "../../src/domain/text.ts";
+import { displayName, isEmpty, truncateChars } from "../../src/domain/text.ts";
 
 describe("isEmpty", () => {
   it.each([
@@ -14,11 +14,7 @@ describe("isEmpty", () => {
   });
 });
 
-describe("countChars / truncateChars", () => {
-  it("全角・半角を区別せず、コードポイント数で数える", () => {
-    expect(countChars("あa𠮷")).toBe(3);
-  });
-
+describe("truncateChars", () => {
   it("上限以内ならそのまま、超えたら上限の文字数に切り詰める（255／256 文字）", () => {
     const at255 = "あ".repeat(255);
     expect(truncateChars(at255, 255)).toBe(at255);
