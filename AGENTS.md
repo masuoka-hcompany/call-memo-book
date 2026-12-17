@@ -1,4 +1,4 @@
-# call memo book（仮）
+# call memo book
 
 AI エージェント（Claude Code、GitHub Copilot など）と人間の、共通のルール。
 エージェントごとのファイル（`CLAUDE.md` など）は、このファイルを読み込むだけにする。ルールを足す・直すときは、このファイルを直す。
