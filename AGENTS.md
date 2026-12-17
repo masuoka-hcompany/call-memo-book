@@ -7,7 +7,7 @@ AI エージェント（Claude Code、GitHub Copilot など）と人間の、共
 
 - 電話の取次メモと、宛先ごとの取次可否を管理する社内向けの Web アプリ。Cloudflare Workers ＋ D1、Hono（JSX でサーバー側の描画）、認証は Cloudflare Access
 - 仕様の正は `docs/spec.md`。ほかの資料やコードが仕様書と食い違ったら、仕様書を正とする
-- いまは STEP1 の実装を始める前の段階。`src/` にあるのはテンプレートの items サンプルで、本実装で置き換える
+- いまは STEP1 の実装中。`items` テーブルと `seed/seed.sql` はテンプレートの items サンプルの名残で、コードからは使っていない
 - ハーネス（AI 設定・テスト・型・Lint・マイグレーション）の方針と、決めた理由は `docs/harness.md`
 - 開発はイシューから始める。運用のルールは `docs/operation-rules.md`、エージェントが守ることは下の「開発の進め方」
 

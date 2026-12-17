@@ -42,7 +42,7 @@ AI エージェントと人間が、同じ手順で安全に開発するため�
 | 整形と Lint の自動修正 | Claude Code の編集後のフック（コンテナの中で動かしているときだけ） | `.claude/settings.json`、`scripts/format-edited.ts` |
 | デプロイ・リモートの操作をしない | Claude Code の deny。ほかのエージェントは `AGENTS.md` のルールだけ | `.claude/settings.json` |
 | `.env`・`.dev.vars` を読まない | Claude Code の deny（`Read`）。シェルの `cat` などには効かない | 同上 |
-| Access の認証を外さない | `test/access.test.ts`（署名・aud・iss・期限切れ・設定なしでの拒否 など）、`test/items.test.ts`（Worker 全体での拒否） | `test/` |
+| Access の認証を外さない | `test/access.test.ts`（署名・aud・iss・期限切れ・設定なしでの拒否 など）、`test/app.test.ts`（Worker 全体での拒否）、`test/current-user.test.ts`（認証を通っていないリクエストでは利用者を登録しない） | `test/` |
 
 ## 3. これからの予定
 

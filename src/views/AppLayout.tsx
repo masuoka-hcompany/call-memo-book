@@ -21,7 +21,7 @@ export function AppHeader({ nav, userName }: HeaderProps) {
         <div class="flex items-end gap-8">
           <span class="flex items-center gap-2 pb-3">
             <span class="inline-block size-2.5 bg-primary" aria-hidden="true" />
-            call memo book（仮）
+            call memo book
           </span>
           <nav aria-label="メニュー">
             <ul class="flex gap-5">
