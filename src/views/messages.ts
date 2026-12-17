@@ -10,6 +10,16 @@ export const CONFIRM_DELETE_MESSAGES = {
 
 // ボタン名
 export const SAVE_LABEL = "保存";
+export const NEW_LABEL = "新規登録"; // S-05
 export const DELETE_LABEL = "削除";
 export const DELETE_CONFIRM_LABEL = "削除する";
 export const DELETE_CANCEL_LABEL = "キャンセル"; // docs/questions.md Q-M03
+
+// 完了メッセージ（仕様書 6章の各機能の「出力・表示」）。setFlash（src/routes/page.tsx）にはキーを渡す
+export const FLASH_MESSAGES = {
+  companyCreated: "会社を登録しました", // F-06
+} as const;
+export type FlashKey = keyof typeof FLASH_MESSAGES;
+
+// 会社が 0 件のとき、削除済み・存在しない会社を開いたとき（仕様書 7.3・F-06）
+export const COMPANY_NOT_FOUND_MESSAGE = "該当する会社が見つかりません";

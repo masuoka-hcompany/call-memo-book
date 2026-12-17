@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayName, isEmpty, truncateChars } from "../../src/domain/text.ts";
+import { countChars, displayName, isEmpty, normalizeNewlines, truncateChars } from "../../src/domain/text.ts";
 
 describe("isEmpty", () => {
   it.each([
@@ -30,5 +30,17 @@ describe("displayName", () => {
   it("名前があれば名前、空ならよみがなを返す", () => {
     expect(displayName({ name: "マイナビ", kana: "まいなび" })).toBe("マイナビ");
     expect(displayName({ name: "", kana: "みいだす" })).toBe("みいだす");
+  });
+});
+
+describe("countChars", () => {
+  it("全角・半角を区別せず 1 文字、サロゲートペアも 1 文字、改行も 1 文字と数える", () => {
+    expect(countChars("aあ𠮷\n")).toBe(4);
+  });
+});
+
+describe("normalizeNewlines", () => {
+  it("CRLF と CR を LF にそろえる", () => {
+    expect(normalizeNewlines("a\r\nb\rc\nd")).toBe("a\nb\nc\nd");
   });
 });

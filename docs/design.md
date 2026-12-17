@@ -115,7 +115,8 @@
   - 未対処：`status-open` で「● 未対処」（黒の太字）
   - 対処済み：`status-done` で「✓ 対処済み」（補助グレー）
   - 画面からは `MemoStatusLabel`（`src/views/components.tsx`）を使う
-- 行を押して詳細を開く一覧（S-02）：行に `cursor-pointer` と hover の区画 `#F0F0EC`（`hover:bg-base-200`）を付ける。キーボード用に、先頭の列（受電日時）をリンクにする
+- 行を押して詳細を開く一覧（S-02・S-05）：行に `cursor-pointer` と hover の区画 `#F0F0EC`（`hover:bg-base-200`）を付ける。キーボード用に、先頭の列（S-02 は受電日時、S-05 は会社名）をリンクにする
+  - S-05 は JavaScript を使わず、行を `relative` にし、会社名のリンクの `::after` を行全体に重ねる（`after:absolute after:inset-0`）
 - ページ切り替え（S-02）：「前へ」「いまのページ / ページの数」「次へ」。ボタンは通常ボタン、前・次がないときは disabled の見た目（仮。`docs/questions.md` Q-M04）
 
 ### 4.9 確認ダイアログ
