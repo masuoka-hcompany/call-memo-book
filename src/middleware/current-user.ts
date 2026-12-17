@@ -29,10 +29,18 @@ const fetchIdentityName: FetchDisplayName = async (teamDomain, token) => {
     headers: { Cookie: `CF_Authorization=${token}` },
     signal: AbortSignal.timeout(IDENTITY_TIMEOUT_MS),
   });
-  if (!res.ok) return null;
+  // 取れなかったときはログに残す（名前がメールアドレスで登録されたことに、あとで気づけるように）
+  if (!res.ok) {
+    console.warn(`Access get-identity returned ${res.status}. The user name falls back to the email address.`);
+    await res.body?.cancel();
+    return null;
+  }
   const identity: unknown = await res.json();
-  if (typeof identity !== "object" || identity === null || !("name" in identity)) return null;
-  return typeof identity.name === "string" ? identity.name : null;
+  if (typeof identity === "object" && identity !== null && "name" in identity && typeof identity.name === "string") {
+    return identity.name;
+  }
+  console.warn("Access get-identity has no name. The user name falls back to the email address.");
+  return null;
 };
 
 async function displayNameOf(c: Context<AppEnv>, fetchDisplayName: FetchDisplayName): Promise<string | null> {
