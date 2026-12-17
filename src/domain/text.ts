@@ -15,3 +15,13 @@ export function truncateChars(value: string, max: number): string {
 export function displayName({ name, kana }: { name: string; kana: string }): string {
   return name === "" ? kana : name;
 }
+
+// 文字数：全角・半角を区別せず 1 文字（コードポイント数）。改行も 1 文字（Q-M06）
+export function countChars(value: string): number {
+  return [...value].length;
+}
+
+// 改行を LF にそろえる。ブラウザはフォームの改行を CRLF で送るため、そのままだと改行を 2 文字と数えてしまう
+export function normalizeNewlines(value: string): string {
+  return value.replace(/\r\n?/g, "\n");
+}
